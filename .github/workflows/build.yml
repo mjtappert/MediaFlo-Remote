@@ -106,7 +106,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
+        # A release made by hand first, such as to publish the APK while iOS waits for a Mac, gets the files added.
         run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber out/android/*.apk out/ios/*.ipa
+            exit 0
+          fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease --title "MediaFlo Remote ${TAG#v}" \
             --notes "Test build. Android: install the APK (allow installs from this source). iOS: the IPA is unsigned; install it with Sideloadly or AltStore. Needs MediaFlo 1.17.0 or later with Remote access on, and Tailscale on both devices." \
             out/android/*.apk out/ios/*.ipa

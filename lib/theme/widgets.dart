@@ -289,7 +289,7 @@ class MfTabStrip extends StatelessWidget {
 
   final List<MfTab> tabs;
 
-  /// Spread the tabs evenly across the strip; off, each is as wide as its name, from the left.
+  /// Spread the tabs evenly across the strip; off, each is as wide as its name, centred together.
   final bool fill;
   final int index;
   final ValueChanged<int> onChanged;
@@ -301,7 +301,10 @@ class MfTabStrip extends StatelessWidget {
       height: 50,
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.border))),
       // Each tab takes the strip's full height, so its underline sits on the rule, clear of the name and count.
-      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      child: Row(
+          mainAxisAlignment: fill ? MainAxisAlignment.start : MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
         for (var i = 0; i < tabs.length; i++)
           _sized(
             Semantics(
@@ -538,8 +541,9 @@ class _ChevronPainter extends CustomPainter {
 
 /// A plugin's icon on a soft wash of its brand color, as on its button in the main window (PluginGlyph).
 class MfPluginGlyph extends StatelessWidget {
-  const MfPluginGlyph({super.key, required this.icon, required this.color, this.size = 26});
+  const MfPluginGlyph({super.key, required this.icon, required this.color, this.size = 26, this.symbol = ''});
   final String icon;
+  final String symbol;
 
   /// `#rrggbb`, or empty for the accent.
   final String color;
@@ -562,7 +566,7 @@ class MfPluginGlyph extends StatelessWidget {
         border: Border.all(color: brand.withValues(alpha: c.dark ? 0.5 : 0.35)),
       ),
       alignment: Alignment.center,
-      child: MfIcon(icon.isEmpty ? 'apps' : icon, color: ink, size: size * 0.62),
+      child: MfIcon(icon.isNotEmpty && (knownIcon(icon) || symbol.isNotEmpty) ? icon : 'apps', symbol: symbol, color: ink, size: size * 0.62),
     );
   }
 }

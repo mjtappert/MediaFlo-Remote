@@ -1,7 +1,7 @@
 /// What the app says, taken word for word from the desktop's Remote MediaFlo window (`words` in
 /// mediaflo/remote_view.py) so both read the same. Phone-only text is at the end.
 class Words {
-  static const title = 'Remote MediaFlo';
+  static const title = 'MediaFlo Remote';
   static const addTitle = 'Add a computer';
   static const editTitle = 'Change this computer';
   static const addHint =

@@ -93,7 +93,7 @@ final sampleStateRich = () {
     ],
     'panels': [
       {
-        'id': 'spindle', 'name': 'Spindle', 'icon': 'video', 'color': '#5b7cfa', 'open': true, 'remote': true,
+        'id': 'spindle', 'name': 'Spindle', 'icon': 'plugin-spindle', 'color': '#64748b', 'open': true, 'remote': true,
         'activity': ['/plugins/spindle', 'spindle'], 'summary': 'Disc: THE_MATRIX',
         'items': [
           {'id': 't0', 'title': 'Title 00', 'detail': '1:50:12', 'status': 'Ripping', 'level': 'info', 'progress': 0.61},
@@ -118,19 +118,19 @@ final sampleStateRich = () {
         ],
       },
       {
-        'id': 'subtext', 'name': 'Subtext', 'icon': 'image', 'color': '#e27d1e', 'open': true, 'remote': true,
+        'id': 'subtext', 'name': 'Subtext', 'icon': 'plugin-subtext', 'color': '#ea6a1f', 'open': true, 'remote': true,
         'activity': ['/plugins/subtext', 'subtext'], 'summary': 'Idle', 'items': [], 'settings': [], 'actions': [],
       },
       {
-        'id': 'courier', 'name': 'Courier', 'icon': 'export', 'color': '#2ea043', 'open': true, 'remote': true,
+        'id': 'courier', 'name': 'Courier', 'icon': 'server', 'color': '#7e47d8', 'open': true, 'remote': true,
         'activity': ['/plugins/courier', 'courier'], 'summary': '2 uploads waiting', 'items': [], 'settings': [], 'actions': [],
       },
       {
-        'id': 'encoder', 'name': 'Encoder', 'icon': 'bolt', 'color': '#d6aa14', 'open': true, 'remote': true,
-        'activity': ['/plugins/encoder', 'encoder'], 'summary': 'Idle', 'items': [], 'settings': [], 'actions': [],
+        'id': 'tme', 'name': 'TME', 'icon': 'plugin-tme', 'color': '#1fb85a', 'open': true, 'remote': true,
+        'activity': ['/plugins/tme', 'tme'], 'summary': 'Idle', 'items': [], 'settings': [], 'actions': [],
       },
       {
-        'id': 'animatch', 'name': 'AniMatch', 'icon': 'search', 'color': '#e0457b', 'open': false, 'remote': false,
+        'id': 'animatch', 'name': 'AniMatch', 'icon': 'plugin-animatch', 'color': '#e9407a', 'open': false, 'remote': false,
         'activity': ['/plugins/animatch', 'animatch'], 'summary': '', 'items': [], 'settings': [], 'actions': [],
       },
     ],

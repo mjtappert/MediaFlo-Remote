@@ -81,7 +81,7 @@ class _PluginsTabState extends State<PluginsTab> {
         ? panel.summary
         : panel.activityKeys.map((k) => activity[k]?.detail ?? '').firstWhere((d) => d.isNotEmpty, orElse: () => '');
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      MfPluginGlyph(icon: panel.icon, color: panel.color, size: 34),
+      MfPluginGlyph(icon: panel.icon, symbol: panel.symbol, color: panel.color, size: 34),
       const SizedBox(width: 10),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -252,7 +252,7 @@ class _PluginChip extends StatelessWidget {
             border: Border.all(color: selected ? c.accent : c.border),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            MfPluginGlyph(icon: panel.icon, color: panel.color, size: 24),
+            MfPluginGlyph(icon: panel.icon, symbol: panel.symbol, color: panel.color, size: 24),
             const SizedBox(width: 8),
             Text(panel.name, style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w600)),
             if (busy) ...[const SizedBox(width: 8), const MfStatusDot(level: 'accent', pulse: true)],

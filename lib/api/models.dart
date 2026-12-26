@@ -227,6 +227,7 @@ class PluginPanel {
     required this.id,
     required this.name,
     required this.icon,
+    required this.symbol,
     required this.color,
     required this.open,
     required this.remote,
@@ -240,7 +241,11 @@ class PluginPanel {
   /// Names the plugin in start, action and setting requests.
   final String id;
   final String name;
+  /// A MediaFlo icon name, or `plugin-<id>` for the plugin's own symbol.
   final String icon;
+
+  /// The plugin's own symbol as an SVG document, when the other computer sends it.
+  final String symbol;
 
   /// The plugin's brand color as `#rrggbb`, or empty.
   final String color;
@@ -260,6 +265,7 @@ class PluginPanel {
       id: _str(j['id']),
       name: _str(j['name']),
       icon: _str(j['icon']),
+      symbol: _str(j['symbol']),
       color: RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(_str(j['color'])) ? _str(j['color']) : '',
       open: _bool(j['open']),
       remote: _bool(j['remote']),

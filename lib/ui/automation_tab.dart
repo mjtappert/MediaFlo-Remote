@@ -1,0 +1,123 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../api/models.dart';
+import '../logic/action_bar.dart';
+import '../state/connection.dart';
+import '../theme/mf_colors.dart';
+import '../theme/widgets.dart';
+import 'common.dart';
+import 'words.dart';
+
+/// What automation is doing there, its buttons, and its recent looks file by file, each look folding open.
+class AutomationTab extends StatefulWidget {
+  const AutomationTab({super.key});
+
+  @override
+  State<AutomationTab> createState() => _AutomationTabState();
+}
+
+class _AutomationTabState extends State<AutomationTab> {
+  /// Looks the user opened or closed; the rest follow [lookExpanded].
+  final Map<String, bool> _expanded = {};
+
+  @override
+  Widget build(BuildContext context) {
+    final connection = context.watch<RemoteConnection>();
+    final state = connection.state!;
+    final a = state.automation;
+    final canClear = state.looks.any((look) => !look.running);
+    return RefreshIndicator(
+      onRefresh: connection.refresh,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          MfBanner(level: a.level.isEmpty ? 'muted' : a.level, title: a.headline, detail: a.details),
+          const SizedBox(height: 10),
+          ButtonRow(children: [
+            MfButton(label: Words.run, icon: 'play', tip: Words.runTip, primary: true, onPressed: a.canRun ? () => connection.perform('run_automation') : null),
+            MfButton(
+              label: a.paused ? Words.resumeAutomation : Words.pauseAutomation,
+              icon: a.paused ? 'play' : 'pause',
+              onPressed: a.canPause ? () => connection.perform('pause_automation', {'paused': !a.paused}) : null,
+            ),
+            MfButton(label: Words.retry, icon: 'search', tip: Words.retryTip, onPressed: a.canRun ? () => connection.perform('look_again') : null),
+            MfButton(label: Words.clear, icon: 'clear', tip: Words.clearTip, onPressed: canClear ? () => connection.perform('clear_activity') : null),
+          ]),
+          const SizedBox(height: 10),
+          MfListPanel(
+            child: state.looks.isEmpty
+                ? const SizedBox(height: 220, child: EmptyState(icon: 'history', title: Words.noLooksTitle, detail: Words.noLooks))
+                : Column(children: [
+                    for (var i = 0; i < state.looks.length; i++) ..._look(context, connection, state.looks[i], i, a.canRun),
+                  ]),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _look(BuildContext context, RemoteConnection connection, Look look, int index, bool canRun) {
+    final c = context.mf;
+    final open = lookExpanded(_expanded, look.key, index, look.running);
+    final label = '${look.time}  ·  ${look.summary}';
+    return [
+      Semantics(
+        button: true,
+        expanded: open,
+        label: label,
+        excludeSemantics: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => setState(() => _expanded[look.key] = !open),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              child: Row(children: [
+                AnimatedRotation(
+                  turns: open ? 0.25 : 0,
+                  duration: const Duration(milliseconds: 120),
+                  child: SizedBox(width: 14, child: Text('›', textAlign: TextAlign.center, style: TextStyle(color: c.muted, fontSize: 18))),
+                ),
+                const SizedBox(width: 8),
+                MfStatusDot(level: look.level, pulse: look.running),
+                const SizedBox(width: 8),
+                Expanded(child: Text(label, style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w600))),
+              ]),
+            ),
+          ),
+        ),
+      ),
+      if (open)
+        for (final file in look.files)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(38, 4, 10, 10),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: Text(file.name, style: TextStyle(color: c.text, fontSize: 13))),
+                if (file.status.isNotEmpty) ...[const SizedBox(width: 10), MfPill(file.status, level: file.level)],
+              ]),
+              if (file.why.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Muted(file.why)),
+              if (file.canTryNow)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: MfButton(
+                    label: Words.tryNow,
+                    icon: 'bolt',
+                    tip: Words.tryNowTip,
+                    onPressed: canRun
+                        ? () async {
+                            if (await confirm(context, Words.tryNowAsk(file.path), title: Words.tryNowTitle, ok: Words.tryNow)) {
+                              await connection.perform('try_now', {'path': file.path});
+                            }
+                          }
+                        : null,
+                  ),
+                ),
+            ]),
+          ),
+    ];
+  }
+}

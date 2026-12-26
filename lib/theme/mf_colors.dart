@@ -96,6 +96,8 @@ class MfColors extends ThemeExtension<MfColors> {
         return yellow;
       case 'remote':
         return remote;
+      case 'accent':
+        return accent;
       default:
         return neutral;
     }

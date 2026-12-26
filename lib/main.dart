@@ -1,23 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'theme/mf_colors.dart';
-import 'theme/mf_theme.dart';
-import 'theme/widgets.dart';
+import 'app.dart';
+import 'data/computer_store.dart';
+import 'data/storage.dart';
+import 'state/theme_settings.dart';
 
-void main() => runApp(const MediaFloRemoteApp());
-
-class MediaFloRemoteApp extends StatelessWidget {
-  const MediaFloRemoteApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'MediaFlo Remote',
-      debugShowCheckedModeBanner: false,
-      theme: buildMfTheme(MfColors.lightTheme),
-      darkTheme: buildMfTheme(MfColors.darkTheme),
-      themeMode: ThemeMode.system,
-      home: const Scaffold(body: Center(child: MfButton(label: 'MediaFlo Remote', primary: true))),
-    );
-  }
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final prefs = PrefsStorage(await SharedPreferences.getInstance());
+  final computers = ComputerStore(SecureStorage());
+  final theme = ThemeSettings(prefs);
+  await Future.wait([computers.load(), theme.load()]);
+  runApp(MediaFloRemoteApp(computers: computers, themeSettings: theme));
 }

@@ -1,0 +1,168 @@
+// Renders the real screens offscreen with sample data and writes PNGs to build/screenshots/.
+// Run: flutter test test/screenshots_test.dart
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:mediaflo_remote/api/remote_api.dart';
+import 'package:mediaflo_remote/app.dart';
+import 'package:mediaflo_remote/data/computer_store.dart';
+import 'package:mediaflo_remote/data/storage.dart';
+import 'package:mediaflo_remote/state/connection.dart';
+import 'package:mediaflo_remote/state/theme_settings.dart';
+
+import 'support/sample.dart';
+
+final _frame = GlobalKey();
+
+http.Response _json(Object data) =>
+    http.Response.bytes(utf8.encode(jsonEncode(data)), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+
+Future<void> _loadFonts() async {
+  final sdk = Platform.environment['FLUTTER_ROOT'] ?? File(Platform.resolvedExecutable).parent.parent.parent.parent.path;
+  final fonts = Directory('$sdk/bin/cache/artifacts/material_fonts');
+  Future<ByteData> bytes(String name) async => ByteData.sublistView(await File('${fonts.path}/$name').readAsBytes());
+  final roboto = FontLoader('Roboto');
+  for (final f in ['Regular', 'Medium', 'Bold']) {
+    roboto.addFont(bytes('Roboto-$f.ttf'));
+  }
+  await roboto.load();
+  final icons = FontLoader('MaterialIcons')..addFont(bytes('MaterialIcons-Regular.otf'));
+  await icons.load();
+  // Roboto lacks some symbols (→, …, ·); a phone's system fonts have them, so the renderer borrows Noto Sans.
+  final noto = File('/usr/share/fonts/noto/NotoSans-Regular.ttf');
+  if (noto.existsSync()) {
+    final fallback = FontLoader('Fallback')..addFont(Future.value(ByteData.sublistView(noto.readAsBytesSync())));
+    await fallback.load();
+  }
+}
+
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+    await tester.pump(const Duration(milliseconds: 120));
+  }
+}
+
+Future<void> _save(WidgetTester tester, String name) async {
+  await _settle(tester);
+  await tester.runAsync(() async {
+    final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(_frame));
+    final image = await boundary.toImage(pixelRatio: 2);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    final file = File('build/screenshots/$name.png')..createSync(recursive: true);
+    file.writeAsBytesSync(data!.buffer.asUint8List());
+  });
+}
+
+Future<void> _app(WidgetTester tester, ThemeMode mode, {bool withComputer = true, bool browse = false}) async {
+  tester.view.devicePixelRatio = 2;
+  tester.view.physicalSize = const Size(780, 1688);
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  final storage = MemoryStorage();
+  final store = ComputerStore(storage);
+  if (withComputer) {
+    await store.add(name: 'Media server', address: 'media-server', port: 47823, code: 'K7QM-2HXP-9RTD-4WVA');
+    await store.add(name: 'Windows VM', address: 'windows-vm', port: 47823, code: 'K7QM-2HXP-9RTD-4WVA');
+    await store.select(store.computers.first.id);
+  }
+  final theme = ThemeSettings(MemoryStorage());
+  await theme.setMode(mode);
+  await tester.pumpWidget(RepaintBoundary(
+    key: _frame,
+    child: MediaFloRemoteApp(
+      computers: store,
+      themeSettings: theme,
+      fontFallback: const ['Fallback'],
+      connectionFor: (computer) => RemoteConnection(
+        computer,
+        api: RemoteApi(computer, client: MockClient((r) async {
+          if (r.method == 'POST' && (jsonDecode(r.body) as Map)['action'] == 'browse') {
+            return _json(sampleListing);
+          }
+          return _json(sampleStateRich);
+        })),
+      )..refresh(),
+    ),
+  ));
+  await _settle(tester);
+}
+
+void main() {
+  setUpAll(_loadFonts);
+
+  for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+    final suffix = mode.name;
+
+    testWidgets('automation $suffix', (tester) async {
+      await _app(tester, mode);
+      await _save(tester, '1-automation-$suffix');
+    });
+
+    testWidgets('file list $suffix', (tester) async {
+      await _app(tester, mode);
+      await tester.tap(find.textContaining('File list'));
+      await _settle(tester);
+      await tester.tap(find.byType(Checkbox).at(1));
+      await tester.pump();
+      await tester.tap(find.byType(Checkbox).at(2));
+      await _save(tester, '2-files-$suffix');
+    });
+
+    testWidgets('plugins $suffix', (tester) async {
+      await _app(tester, mode);
+      await tester.tap(find.textContaining('Plugins'));
+      await _save(tester, '3-plugins-$suffix');
+    });
+
+    testWidgets('plugin scrolled $suffix', (tester) async {
+      await _app(tester, mode);
+      await tester.tap(find.textContaining('Plugins'));
+      await _settle(tester);
+      await tester.drag(find.byType(ListView).last, const Offset(0, -520));
+      await _save(tester, '4-plugin-$suffix');
+    });
+
+    testWidgets('rip menu $suffix', (tester) async {
+      await _app(tester, mode);
+      await tester.tap(find.textContaining('Plugins'));
+      await _settle(tester);
+      await tester.tap(find.text('Rip'));
+      await _save(tester, '8-menu-$suffix');
+    });
+
+    testWidgets('picker $suffix', (tester) async {
+      await _app(tester, mode, browse: true);
+      await tester.tap(find.textContaining('Plugins'));
+      await _settle(tester);
+      await tester.tap(find.text('More'));
+      await _settle(tester);
+      await tester.tap(find.text('Add ISO files'));
+      await _save(tester, '9-picker-$suffix');
+    });
+
+    testWidgets('add computer $suffix', (tester) async {
+      await _app(tester, mode);
+      await tester.tap(find.byTooltip('Add computer'));
+      await _save(tester, '5-add-$suffix');
+    });
+
+    testWidgets('no computer $suffix', (tester) async {
+      await _app(tester, mode, withComputer: false);
+      await _save(tester, '6-empty-$suffix');
+    });
+
+    testWidgets('app settings $suffix', (tester) async {
+      await _app(tester, mode);
+      await tester.tap(find.byTooltip('App settings'));
+      await _save(tester, '7-settings-$suffix');
+    });
+  }
+}

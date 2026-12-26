@@ -227,9 +227,10 @@ class PluginPanel {
     required this.id,
     required this.name,
     required this.icon,
+    required this.color,
     required this.open,
     required this.remote,
-    required this.activityKey,
+    required this.activityKeys,
     required this.summary,
     required this.items,
     required this.settings,
@@ -240,11 +241,14 @@ class PluginPanel {
   final String id;
   final String name;
   final String icon;
+
+  /// The plugin's brand color as `#rrggbb`, or empty.
+  final String color;
   final bool open;
   final bool remote;
 
-  /// The key of the matching [PluginActivity], which is the plugin's folder.
-  final String activityKey;
+  /// The keys its [PluginActivity] rows may have; the first is the plugin's folder.
+  final List<String> activityKeys;
   final String summary;
   final List<PanelItem> items;
   final List<PanelSetting> settings;
@@ -256,9 +260,10 @@ class PluginPanel {
       id: _str(j['id']),
       name: _str(j['name']),
       icon: _str(j['icon']),
+      color: RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(_str(j['color'])) ? _str(j['color']) : '',
       open: _bool(j['open']),
       remote: _bool(j['remote']),
-      activityKey: activity is List && activity.isNotEmpty ? _str(activity.first) : '',
+      activityKeys: activity is List ? [for (final k in activity) _str(k)] : const [],
       summary: _str(j['summary']),
       items: _list(j['items'], PanelItem.fromJson),
       settings: _list(j['settings'], PanelSetting.fromJson),
@@ -404,8 +409,6 @@ class PanelAction {
         items: _bool(j['items']),
       );
 
-  /// Actions whose labels start with the same word share a menu, such as "Rip ▾". The word before the first space.
-  String get group => label.contains(' ') ? label.substring(0, label.indexOf(' ')) : label;
 }
 
 class BrowseEntry {

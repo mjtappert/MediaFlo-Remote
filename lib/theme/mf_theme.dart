@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'mf_colors.dart';
@@ -10,7 +11,13 @@ class MfRadius {
   static const card = 14.0;
 }
 
-ThemeData buildMfTheme(MfColors c) {
+/// [fontFallback] names fonts to try for characters the platform font lacks; the screenshot renderer uses it.
+ThemeData buildMfTheme(MfColors c, {List<String>? fontFallback}) {
+  final text = Typography.material2021(platform: defaultTargetPlatform).black.apply(
+        bodyColor: c.text,
+        displayColor: c.text,
+        fontFamilyFallback: fontFallback,
+      );
   final scheme = ColorScheme(
     brightness: c.dark ? Brightness.dark : Brightness.light,
     primary: c.accent,
@@ -44,9 +51,10 @@ ThemeData buildMfTheme(MfColors c) {
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
-      titleTextStyle: TextStyle(color: c.text, fontSize: 20, fontWeight: FontWeight.w700),
+      titleTextStyle: text.titleLarge!.copyWith(color: c.text, fontSize: 18, fontWeight: FontWeight.w700),
     ),
-    textTheme: Typography.material2021().black.apply(bodyColor: c.text, displayColor: c.text),
+    textTheme: text,
+    fontFamilyFallback: fontFallback,
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: c.field,

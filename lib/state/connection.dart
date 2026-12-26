@@ -6,6 +6,16 @@ import '../api/models.dart';
 import '../api/remote_api.dart';
 import '../data/computer.dart';
 
+/// What the last action said. Shown above the computer until the next action, or until tapped away.
+class Notice {
+  Notice(this.ok, this.message);
+  final bool ok;
+  final String message;
+
+  /// Done in green, refused in orange, as the desktop shows them.
+  String get level => ok ? 'ready' : 'orange';
+}
+
 /// The live view of one computer: asks for its state every few seconds while the app is in front, and runs actions.
 class RemoteConnection extends ChangeNotifier {
   RemoteConnection(this.computer, {RemoteApi? api, this.interval = const Duration(seconds: 3)}) : _api = api ?? RemoteApi(computer);
@@ -20,6 +30,10 @@ class RemoteConnection extends ChangeNotifier {
   bool _fetching = false;
   bool _disposed = false;
   Timer? _timer;
+  Notice? _notice;
+
+  /// What the last action said; cleared by the next action or when dismissed.
+  Notice? get notice => _notice;
 
   /// The latest state, kept while a later refresh fails so the screen does not go blank.
   RemoteState? get state => _state;
@@ -82,6 +96,23 @@ class RemoteConnection extends ChangeNotifier {
       if (!_disposed) notifyListeners();
       return ActionResult(ok: false, message: e.message);
     }
+  }
+
+  /// Runs an action like [run] and keeps what it said as [notice]. Sending clears the last one, as on the desktop.
+  Future<ActionResult> perform(String action, [Map<String, Object?> values = const {}]) async {
+    dismissNotice();
+    final result = await run(action, values);
+    if (result.message.isNotEmpty) {
+      _notice = Notice(result.ok, result.message);
+      if (!_disposed) notifyListeners();
+    }
+    return result;
+  }
+
+  void dismissNotice() {
+    if (_notice == null) return;
+    _notice = null;
+    if (!_disposed) notifyListeners();
   }
 
   @override

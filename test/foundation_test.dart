@@ -13,49 +13,9 @@ import 'package:mediaflo_remote/data/storage.dart';
 import 'package:mediaflo_remote/state/connection.dart';
 import 'package:mediaflo_remote/state/theme_settings.dart';
 
-const computer = Computer(id: 'a', name: 'Media server', address: 'media-server', port: 47823, code: 'k7qm-2hxp-9rtd-4wva');
+import 'support/sample.dart';
 
-final sampleState = {
-  'api': 1,
-  'name': 'media-server',
-  'version': '1.17.3',
-  'platform': 'linux',
-  'busy': false,
-  'writing': false,
-  'message': '',
-  'automation': {'level': 'good', 'headline': 'Next look at 18:29', 'details': 'Last look at 18:24', 'words': 'x', 'enabled': true, 'paused': false, 'canRun': true, 'canPause': true},
-  'looks': [
-    {
-      'key': '1', 'time': '18:24', 'summary': 'Automation: 2 set aside earlier.', 'level': 'orange', 'running': false,
-      'files': [
-        {'path': '/tv/a.mp4', 'name': 'a.mp4', 'level': 'orange', 'status': 'Set aside', 'why': 'No episode', 'canTryNow': false},
-      ],
-    },
-  ],
-  'items': [
-    {'id': '/tv/a.mp4', 'name': 'a.mp4', 'newName': 'A - S01E01.mp4', 'level': 'ready', 'state': 'ready', 'status': 'Ready', 'group': 'ready', 'matched': true, 'score': 92, 'locked': false},
-  ],
-  'plugins': [
-    {'key': '/plugins/spindle', 'title': 'Spindle', 'detail': 'Ripping', 'busy': true, 'value': 0.61, 'paused': false, 'status': 'Ripping', 'file': 'Title 00', 'canPause': true, 'canResume': false, 'canStop': true},
-  ],
-  'panels': [
-    {
-      'id': 'spindle', 'name': 'Spindle', 'icon': 'video', 'color': '#fff', 'open': true, 'remote': true,
-      'activity': ['/plugins/spindle', 'spindle'], 'summary': 'Ripping THE_MATRIX',
-      'items': [{'id': 't0', 'title': 'Title 00', 'detail': '1:50:12', 'status': '', 'level': 'muted', 'progress': -1}],
-      'settings': [
-        {'key': 'mode', 'type': 'choice', 'label': 'What to', 'note': '', 'enabled': true, 'value': 'titles', 'options': [{'value': 'titles', 'label': 'Rip titles'}]},
-        {'key': 'eject', 'type': 'switch', 'label': 'Eject', 'note': '', 'enabled': true, 'value': true},
-        {'key': 'n', 'type': 'number', 'label': 'N', 'note': '', 'enabled': true, 'value': 3, 'minimum': 1, 'maximum': 9, 'suffix': ''},
-      ],
-      'actions': [
-        {'key': 'rip_main', 'label': 'Rip main feature', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': false, 'confirm': '', 'pick': '', 'extensions': [], 'items': false},
-        {'key': 'add', 'label': 'Add files', 'icon': 'add', 'note': '', 'enabled': true, 'primary': true, 'danger': false, 'confirm': '', 'pick': 'files', 'extensions': ['mkv'], 'items': false},
-      ],
-    },
-  ],
-  'places': [{'name': 'Home', 'path': '/home/me'}],
-};
+const computer = Computer(id: 'a', name: 'Media server', address: 'media-server', port: 47823, code: 'k7qm-2hxp-9rtd-4wva');
 
 RemoteApi apiWith(MockClientHandler handler) => RemoteApi(computer, client: MockClient(handler));
 
@@ -76,10 +36,10 @@ void main() {
       expect(state.items.single.score, 92);
       expect(state.plugins.single.value, 0.61);
       final panel = state.panels.single;
-      expect(panel.activityKey, '/plugins/spindle');
+      expect(panel.activityKeys, ['/plugins/spindle', 'spindle']);
+      expect(panel.color, '');
       expect(panel.settings.map((s) => s.type), [SettingTypeChecks.choice, SettingTypeChecks.sw, SettingTypeChecks.number]);
       expect(panel.actions.last.pick.name, 'files');
-      expect(panel.actions.first.group, 'Rip');
     });
 
     test('brackets IPv6 addresses', () async {

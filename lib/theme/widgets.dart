@@ -82,7 +82,7 @@ class MfButton extends StatelessWidget {
         Flexible(
           child: Text(label!, overflow: TextOverflow.ellipsis, style: TextStyle(color: ink, fontSize: 14, fontWeight: FontWeight.w600)),
         ),
-      if (opensMenu) Padding(padding: const EdgeInsets.only(left: 4), child: Text('▾', style: TextStyle(color: ink, fontSize: 11))),
+      if (opensMenu) Padding(padding: const EdgeInsets.only(left: 6), child: MfCaret(color: ink)),
     ]);
     final button = Opacity(
       opacity: enabled ? 1 : 0.48,
@@ -96,9 +96,9 @@ class MfButton extends StatelessWidget {
         child: InkWell(
           onTap: onPressed,
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: 40, minWidth: iconOnly ? 40 : 72),
+            constraints: BoxConstraints(minHeight: 40, minWidth: iconOnly ? (opensMenu ? 52 : 40) : 72),
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: iconOnly ? 0 : 14, vertical: 8),
+              padding: EdgeInsets.symmetric(horizontal: iconOnly ? 8 : 14, vertical: 8),
               child: Center(widthFactor: 1, heightFactor: 1, child: child),
             ),
           ),
@@ -187,7 +187,7 @@ class MfPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: tone.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: tone.withValues(alpha: 0.45)),
+        border: Border.all(color: tone.withValues(alpha: 0.32)),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (dot) ...[
@@ -202,7 +202,7 @@ class MfPill extends StatelessWidget {
   }
 }
 
-/// A message with a colored bar down its left edge, as the status banners in the Remote MediaFlo window.
+/// A message on a wash of its level's color with a bar down its left edge (InspectorBanner.qml).
 class MfBanner extends StatelessWidget {
   const MfBanner({super.key, required this.level, required this.title, this.detail});
 
@@ -217,14 +217,25 @@ class MfBanner extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: tone.withValues(alpha: 0.14),
-        border: Border(left: BorderSide(color: tone, width: 3)),
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: tone.withValues(alpha: 0.34)),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w600)),
-        if (detail != null && detail!.isNotEmpty)
-          Padding(padding: const EdgeInsets.only(top: 2), child: Text(detail!, style: TextStyle(color: c.muted, fontSize: 12))),
-      ]),
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Container(width: 4, decoration: BoxDecoration(color: tone, borderRadius: BorderRadius.circular(2))),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 9, 10, 9),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text(title, style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w600)),
+                if (detail != null && detail!.isNotEmpty)
+                  Padding(padding: const EdgeInsets.only(top: 3), child: Text(detail!, style: TextStyle(color: c.muted, fontSize: 12))),
+              ]),
+            ),
+          ),
+        ]),
+      ),
     );
   }
 }
@@ -232,9 +243,12 @@ class MfBanner extends StatelessWidget {
 /// A tab strip as MediaFlo's inspector draws it: names along a rule, the current one in the accent and underlined, with
 /// an optional count pill after the name (plugin/TabStrip.qml).
 class MfTabStrip extends StatelessWidget {
-  const MfTabStrip({super.key, required this.tabs, required this.index, required this.onChanged});
+  const MfTabStrip({super.key, required this.tabs, required this.index, required this.onChanged, this.fill = false});
 
   final List<MfTab> tabs;
+
+  /// Spread the tabs evenly across the strip; off, each is as wide as its name, from the left.
+  final bool fill;
   final int index;
   final ValueChanged<int> onChanged;
 
@@ -246,8 +260,8 @@ class MfTabStrip extends StatelessWidget {
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.border))),
       child: Row(children: [
         for (var i = 0; i < tabs.length; i++)
-          Expanded(
-            child: Semantics(
+          _sized(
+            Semantics(
               selected: i == index,
               button: true,
               label: tabs[i].count == null ? tabs[i].text : '${tabs[i].text}, ${tabs[i].count}',
@@ -256,7 +270,7 @@ class MfTabStrip extends StatelessWidget {
               child: InkWell(
                 onTap: () => onChanged(i),
                 child: Stack(alignment: Alignment.center, children: [
-                  Row(mainAxisSize: MainAxisSize.min, children: [
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Flexible(
                       child: Text(
                         tabs[i].text,
@@ -272,12 +286,12 @@ class MfTabStrip extends StatelessWidget {
                       const SizedBox(width: 5),
                       _CountPill(count: tabs[i].count!, tone: tabs[i].level == null ? (i == index ? c.accent : c.muted) : c.level(tabs[i].level)),
                     ],
-                  ]),
+                  ])),
                   if (i == index)
                     Positioned(
                       bottom: 0,
-                      left: 9,
-                      right: 9,
+                      left: 6,
+                      right: 6,
                       child: Container(height: 3, decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(2))),
                     ),
                 ]),
@@ -287,6 +301,8 @@ class MfTabStrip extends StatelessWidget {
       ]),
     );
   }
+
+  Widget _sized(Widget child) => fill ? Expanded(child: child) : child;
 }
 
 class MfTab {
@@ -389,6 +405,171 @@ class MfChip extends StatelessWidget {
           ),
           child: Text(text, style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w600)),
         ),
+      ),
+    );
+  }
+}
+
+/// A list on a sunken panel, as the main window's lists are drawn (ListPanel in RemoteSession.qml).
+class MfListPanel extends StatelessWidget {
+  const MfListPanel({super.key, required this.child, this.padding = const EdgeInsets.all(6)});
+  final Widget child;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mf;
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(color: c.sunken, borderRadius: BorderRadius.circular(12), border: Border.all(color: c.border)),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    );
+  }
+}
+
+/// The small ▾ after a button that opens a menu, drawn so it never depends on a font having the character.
+class MfCaret extends StatelessWidget {
+  const MfCaret({super.key, required this.color, this.size = 7});
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size(size, size * 0.6), painter: _CaretPainter(color));
+}
+
+class _CaretPainter extends CustomPainter {
+  _CaretPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, 0)
+        ..lineTo(size.width, 0)
+        ..lineTo(size.width / 2, size.height)
+        ..close(),
+      Paint()..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CaretPainter old) => old.color != color;
+}
+
+/// The chevron at the end of a select field, as theme.py draws it: two strokes with round ends.
+class MfChevron extends StatelessWidget {
+  const MfChevron({super.key, required this.color, this.size = 12});
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _ChevronPainter(color));
+}
+
+class _ChevronPainter extends CustomPainter {
+  _ChevronPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width / 24;
+    canvas.drawPath(
+      Path()
+        ..moveTo(6 * s, 9 * s)
+        ..lineTo(12 * s, 15 * s)
+        ..lineTo(18 * s, 9 * s),
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.6 * s
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ChevronPainter old) => old.color != color;
+}
+
+/// A plugin's icon on a soft wash of its brand color, as on its button in the main window (PluginGlyph).
+class MfPluginGlyph extends StatelessWidget {
+  const MfPluginGlyph({super.key, required this.icon, required this.color, this.size = 26});
+  final String icon;
+
+  /// `#rrggbb`, or empty for the accent.
+  final String color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mf;
+    final brand = color.length == 7 ? Color(int.parse('FF${color.substring(1)}', radix: 16)) : c.accent;
+    final hsl = HSLColor.fromColor(brand);
+    final ink = c.dark
+        ? hsl.withLightness((hsl.lightness * 1.35).clamp(0.0, 0.92)).toColor()
+        : hsl.withLightness((hsl.lightness / 1.15).clamp(0.0, 1.0)).toColor();
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: brand.withValues(alpha: c.dark ? 0.24 : 0.14),
+        borderRadius: BorderRadius.circular(7 * size / 26),
+        border: Border.all(color: brand.withValues(alpha: c.dark ? 0.5 : 0.35)),
+      ),
+      alignment: Alignment.center,
+      child: MfIcon(icon.isEmpty ? 'apps' : icon, color: ink, size: size * 0.62),
+    );
+  }
+}
+
+/// A whole-number setting with − and + on either side of its value (InspectorNumber.qml).
+class MfStepper extends StatelessWidget {
+  const MfStepper({super.key, required this.value, required this.minimum, required this.maximum, this.suffix = '', this.onChanged});
+  final int value;
+  final int minimum;
+  final int maximum;
+  final String suffix;
+  final ValueChanged<int>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mf;
+    Widget step(String glyph, int delta, String label) {
+      final next = value + delta;
+      final usable = onChanged != null && next >= minimum && next <= maximum;
+      return Semantics(
+        button: true,
+        label: label,
+        enabled: usable,
+        excludeSemantics: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(6),
+          onTap: usable ? () => onChanged!(next) : null,
+          child: SizedBox(
+            width: 40,
+            height: 36,
+            child: Center(child: Text(glyph, style: TextStyle(color: usable ? c.text : c.muted, fontSize: 18))),
+          ),
+        ),
+      );
+    }
+
+    return Opacity(
+      opacity: onChanged == null ? 0.48 : 1,
+      child: Container(
+        height: 42,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(color: c.window, borderRadius: BorderRadius.circular(MfRadius.control)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          step('−', -1, 'Less'),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 40),
+            child: Text('$value${suffix.isEmpty ? '' : ' $suffix'}', textAlign: TextAlign.center, style: TextStyle(color: c.text, fontSize: 14)),
+          ),
+          step('+', 1, 'More'),
+        ]),
       ),
     );
   }

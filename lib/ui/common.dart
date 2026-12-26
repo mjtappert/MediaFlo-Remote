@@ -1,0 +1,111 @@
+import 'package:flutter/material.dart';
+
+import '../theme/mf_colors.dart';
+import '../theme/mf_icon.dart';
+import '../theme/widgets.dart';
+import 'words.dart';
+
+/// Asks before something hard to undo, as the desktop's question boxes do. True when the user agrees.
+Future<bool> confirm(BuildContext context, String message, {String? title, String ok = 'OK', bool danger = false}) async {
+  final answer = await showDialog<bool>(
+    context: context,
+    builder: (context) {
+      final c = context.mf;
+      return AlertDialog(
+        title: title == null ? null : Text(title, style: TextStyle(color: c.text, fontSize: 16, fontWeight: FontWeight.w700)),
+        content: Text(message, style: TextStyle(color: c.text, fontSize: 14)),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        actions: [
+          MfButton(label: Words.cancel, onPressed: () => Navigator.pop(context, false)),
+          MfButton(label: ok, primary: !danger, danger: danger, onPressed: () => Navigator.pop(context, true)),
+        ],
+      );
+    },
+  );
+  return answer ?? false;
+}
+
+/// What a list or pane shows with nothing in it yet: an icon, a title, a hint and any buttons (plugin/EmptyState.qml).
+/// [busy] shows a moving bar instead of the icon while it loads.
+class EmptyState extends StatelessWidget {
+  const EmptyState({super.key, required this.icon, required this.title, this.detail, this.action, this.busy = false});
+
+  final String icon;
+  final String title;
+  final String? detail;
+  final Widget? action;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mf;
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(28),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (busy)
+              SizedBox(width: 120, child: LinearProgressIndicator(minHeight: 4, borderRadius: BorderRadius.circular(2)))
+            else
+              MfIcon(icon, color: c.muted, size: 30),
+            const SizedBox(height: 14),
+            Text(title, textAlign: TextAlign.center, style: TextStyle(color: c.text, fontSize: 15, fontWeight: FontWeight.w600)),
+            if (detail != null && detail!.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(detail!, textAlign: TextAlign.center, style: TextStyle(color: c.muted, fontSize: 12.5)),
+            ],
+            if (action != null) ...[const SizedBox(height: 16), action!],
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// A row of buttons that wraps onto more lines when the screen is narrow (a Flow on the desktop).
+class ButtonRow extends StatelessWidget {
+  const ButtonRow({super.key, required this.children, this.alignment = WrapAlignment.start});
+  final List<Widget> children;
+  final WrapAlignment alignment;
+
+  @override
+  Widget build(BuildContext context) => Wrap(spacing: 8, runSpacing: 8, alignment: alignment, children: children);
+}
+
+/// The dim "detail" line under a title.
+class Muted extends StatelessWidget {
+  const Muted(this.text, {super.key, this.size = 12, this.maxLines});
+  final String text;
+  final double size;
+  final int? maxLines;
+
+  @override
+  Widget build(BuildContext context) => Text(
+        text,
+        maxLines: maxLines,
+        overflow: maxLines == null ? null : TextOverflow.ellipsis,
+        style: TextStyle(color: context.mf.muted, fontSize: size),
+      );
+}
+
+/// A tick box with its label, as InspectorCheck.
+class CheckLabel extends StatelessWidget {
+  const CheckLabel({super.key, required this.label, required this.value, required this.onChanged});
+  final String label;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onChanged == null ? null : () => onChanged!(!value),
+        child: Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Checkbox(value: value, onChanged: onChanged == null ? null : (v) => onChanged!(v ?? false)),
+            Text(label, style: TextStyle(color: context.mf.text, fontSize: 13)),
+          ]),
+        ),
+      );
+}

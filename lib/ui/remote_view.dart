@@ -1,0 +1,192 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../data/computer.dart';
+import '../data/computer_store.dart';
+import '../state/connection.dart';
+import '../theme/mf_colors.dart';
+import '../theme/mf_icon.dart';
+import '../theme/mf_theme.dart';
+import '../theme/widgets.dart';
+import 'add_computer_page.dart';
+import 'automation_tab.dart';
+import 'common.dart';
+import 'files_tab.dart';
+import 'plugins_tab.dart';
+import 'words.dart';
+
+/// One computer, as the desktop's Remote MediaFlo shows it: what the last action said, who the computer is and whether
+/// it answers, then its Automation, File list and Plugins. Asks for its state while the app is in front.
+class RemoteView extends StatefulWidget {
+  const RemoteView({super.key, required this.computer, this.connection});
+  final Computer computer;
+
+  /// A ready connection, for tests. Otherwise one is made for [computer].
+  final RemoteConnection? connection;
+
+  @override
+  State<RemoteView> createState() => _RemoteViewState();
+}
+
+class _RemoteViewState extends State<RemoteView> with WidgetsBindingObserver {
+  late final RemoteConnection _connection = widget.connection ?? RemoteConnection(widget.computer);
+  int _tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    if (widget.connection == null) _connection.start();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (widget.connection != null) return;
+    if (state == AppLifecycleState.resumed) {
+      _connection.start();
+    } else {
+      _connection.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _connection.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider.value(
+      value: _connection,
+      child: Consumer<RemoteConnection>(builder: (context, connection, _) {
+        final state = connection.state;
+        final notice = connection.notice;
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (notice != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Semantics(
+                liveRegion: true,
+                child: GestureDetector(onTap: connection.dismissNotice, child: MfBanner(level: notice.level, title: notice.message)),
+              ),
+            ),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _Header(computer: widget.computer, connection: connection)),
+          if (state == null)
+            Expanded(child: _NotConnected(connection: connection))
+          else ...[
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: MfTabStrip(
+                tabs: [
+                  const MfTab(Words.automation),
+                  MfTab(Words.files, count: state.items.isEmpty ? null : state.items.length),
+                  MfTab(Words.plugins, count: state.panels.isEmpty ? null : state.panels.length),
+                ],
+                index: _tab,
+                onChanged: (i) => setState(() => _tab = i),
+              ),
+            ),
+            Expanded(child: IndexedStack(index: _tab, children: const [AutomationTab(), FilesTab(), PluginsTab()])),
+          ],
+        ]);
+      }),
+    );
+  }
+}
+
+/// Until it answers: connecting, or why it cannot.
+class _NotConnected extends StatelessWidget {
+  const _NotConnected({required this.connection});
+  final RemoteConnection connection;
+
+  @override
+  Widget build(BuildContext context) {
+    final error = connection.error;
+    final computer = connection.computer;
+    return EmptyState(
+      icon: 'warning',
+      busy: error == null,
+      title: error == null ? Words.connecting : Words.notConnected,
+      detail: error == null ? '${computer.address}:${computer.port}' : error.message,
+      action: error == null
+          ? null
+          : ButtonRow(children: [
+              MfButton(label: Words.tryAgain, primary: true, onPressed: () {
+                connection.start();
+                connection.refresh();
+              }),
+              MfButton(label: Words.edit, icon: 'edit', onPressed: () => editComputer(context, computer)),
+            ]),
+    );
+  }
+}
+
+void editComputer(BuildContext context, Computer computer) =>
+    Navigator.push(context, MaterialPageRoute(builder: (_) => AddComputerPage(existing: computer)));
+
+/// Who the computer is and whether it answers, with Refresh and the computer's menu.
+class _Header extends StatelessWidget {
+  const _Header({required this.computer, required this.connection});
+  final Computer computer;
+  final RemoteConnection connection;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mf;
+    final state = connection.state;
+    final error = connection.error;
+    final where = '${computer.address}:${computer.port}';
+    final title = state == null ? computer.name : Words.titleFor(state.name, state.version);
+    // The phone keeps showing the last state through a dropped connection, and says why it is stale.
+    final subtitle = error != null && state != null ? error.message : (state != null && state.message.isNotEmpty ? state.message : where);
+    final level = error != null ? 'red' : state != null ? 'ready' : 'orange';
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+      decoration: BoxDecoration(color: c.panel, borderRadius: BorderRadius.circular(12), border: Border.all(color: c.border)),
+      child: Row(children: [
+        MfStatusDot(level: level, pulse: state == null && error == null, size: 10),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.text, fontSize: 15, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 2),
+            Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 12)),
+          ]),
+        ),
+        const SizedBox(width: 6),
+        MfButton(icon: 'search', tip: Words.refreshTip, onPressed: connection.refresh),
+        const SizedBox(width: 6),
+        PopupMenuButton<String>(
+          tooltip: Words.computerMenu,
+          position: PopupMenuPosition.under,
+          onSelected: (value) => _menu(context, value),
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'edit', child: Text(Words.edit)),
+            PopupMenuItem(value: 'remove', child: Text(Words.delete)),
+          ],
+          child: Container(
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 9),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(MfRadius.control), border: Border.all(color: c.border)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              MfIcon('settings', color: c.text, size: 17),
+              const SizedBox(width: 4),
+              MfCaret(color: c.text, size: 6),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Future<void> _menu(BuildContext context, String value) async {
+    if (value == 'edit') {
+      editComputer(context, computer);
+    } else if (await confirm(context, Words.removeComputer(computer.name), title: Words.removeComputerTitle, ok: 'Remove', danger: true)) {
+      if (context.mounted) await context.read<ComputerStore>().remove(computer.id);
+    }
+  }
+}

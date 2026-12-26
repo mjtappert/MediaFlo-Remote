@@ -227,17 +227,10 @@ class _Header extends StatelessWidget {
 Future<void> showComputerMenu(BuildContext context) async {
   final c = context.mf;
   final store = context.read<ComputerStore>();
-  final box = context.findRenderObject()! as RenderBox;
-  final card = box.paintBounds;
-  final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
-  final topLeft = box.localToGlobal(card.bottomLeft + const Offset(0, 6), ancestor: overlay);
-  final width = card.width;
   final current = store.selected?.id;
-  final choice = await showMenu<String>(
-    context: context,
-    position: RelativeRect.fromLTRB(topLeft.dx, topLeft.dy, overlay.size.width - topLeft.dx - width, 0),
-    constraints: BoxConstraints.tightFor(width: width),
-    items: [
+  final choice = await showMenuBelow<String>(
+    context,
+    [
       for (final computer in store.computers)
         PopupMenuItem(
           value: computer.id,

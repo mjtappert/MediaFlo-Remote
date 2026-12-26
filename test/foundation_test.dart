@@ -190,6 +190,21 @@ void main() {
       // The address that answered is kept for the next request.
       expect(asked, ['192.168.1.20', '100.64.0.7', '100.64.0.7']);
     });
+
+    test('says what went wrong at each address when neither answers, and which one is in use', () async {
+      final client = MockClient((request) async => throw const SocketException('Connection refused'));
+      final api = RemoteApi(
+          Computer(id: 'a', name: 'nas', address: '100.64.0.7', port: 47823, code: 'K', lanAddress: '172.31.43.106', fingerprint: print),
+          client: client);
+      expect((api.host, api.local), ('172.31.43.106', true));
+      try {
+        await api.fetchState();
+        fail('should not connect');
+      } on RemoteException catch (e) {
+        expect(e.message, startsWith('On the local network (172.31.43.106): nas is not accepting connections at 172.31.43.106.'));
+        expect(e.message, contains('\n\nOver Tailscale (100.64.0.7): nas is not accepting connections.'));
+      }
+    });
   });
 
   group('ComputerStore', () {

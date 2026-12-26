@@ -121,7 +121,7 @@ class _NotConnected extends StatelessWidget {
       icon: 'warning',
       busy: error == null,
       title: error == null ? Words.connecting : Words.notConnected,
-      detail: error == null ? '${computer.address}:${computer.port}' : error.message,
+      detail: error == null ? where(connection) : error.message,
       action: error == null
           ? null
           : ButtonRow(children: [
@@ -134,6 +134,15 @@ class _NotConnected extends StatelessWidget {
     );
   }
 }
+
+/// Where the computer is being reached: its address and port, and whether that is the local network or Tailscale.
+String where(RemoteConnection connection) {
+  final api = connection.api;
+  return '${api.host}:${connection.computer.port} · ${api.local ? Words.viaLocal : Words.viaTailscale}';
+}
+
+/// A computer's addresses, the local one first, as the computer menu lists them.
+String addresses(Computer computer) => '${computer.routes.join(' · ')} : ${computer.port}';
 
 void editComputer(BuildContext context, Computer computer) =>
     Navigator.push(context, MaterialPageRoute(builder: (_) => AddComputerPage(existing: computer)));
@@ -150,15 +159,15 @@ class _Header extends StatelessWidget {
     final c = context.mf;
     final state = connection.state;
     final error = connection.error;
-    final where = '${computer.address}:${computer.port}';
     final String subtitle;
     if (error != null && state != null) {
       // The phone keeps showing the last state through a dropped connection, and says why it is stale.
       subtitle = error.message;
     } else if (state != null) {
-      subtitle = ['MediaFlo ${state.version}', if (state.message.isNotEmpty) state.message].join('  ·  ');
+      final via = computer.routes.length > 1 ? (connection.api.local ? Words.viaLocal : Words.viaTailscale) : '';
+      subtitle = ['MediaFlo ${state.version}', if (via.isNotEmpty) via, if (state.message.isNotEmpty) state.message].join('  ·  ');
     } else {
-      subtitle = where;
+      subtitle = where(connection);
     }
     final level = error != null ? 'red' : state != null ? 'ready' : 'orange';
     return Container(
@@ -252,7 +261,7 @@ Future<void> showComputerMenu(BuildContext context) async {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(computer.name,
                     style: TextStyle(color: c.text, fontSize: 14, fontWeight: computer.id == current ? FontWeight.w600 : FontWeight.w400)),
-                Text('${computer.address}:${computer.port}', style: TextStyle(color: c.muted, fontSize: 11.5)),
+                Text(addresses(computer), style: TextStyle(color: c.muted, fontSize: 11.5)),
               ]),
             ),
             if (computer.id == current) MfIcon('check', color: c.accent, size: 16),

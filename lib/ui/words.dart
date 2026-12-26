@@ -154,6 +154,8 @@ class Words {
   static const useFrame = 'Use this frame';
   static const takingFrame = 'Taking the full-quality frame…';
   static const noPoster = 'No poster';
+  static const viaLocal = 'local network';
+  static const viaTailscale = 'Tailscale';
   static const position = 'Moment in the video';
   static const placesTip = 'Go to the home folder, a watched folder, or a drive there';
   static const browseTip = 'Choose the folder from the ones the plugin can see there';

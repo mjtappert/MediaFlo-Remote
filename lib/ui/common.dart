@@ -124,12 +124,15 @@ class CheckLabel extends StatelessWidget {
       );
 }
 
-/// A menu opened under the widget [context] belongs to, as wide as it, as the computer switcher opens.
-Future<T?> showMenuBelow<T>(BuildContext context, List<PopupMenuEntry<T>> items) {
+/// A menu opened under the widget [context] belongs to, as wide as it, as the computer switcher opens. A small
+/// button's menu is [minWidth] wide instead, kept on the screen.
+Future<T?> showMenuBelow<T>(BuildContext context, List<PopupMenuEntry<T>> items, {double minWidth = 0}) {
   final box = context.findRenderObject()! as RenderBox;
   final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
-  final topLeft = box.localToGlobal(box.paintBounds.bottomLeft + const Offset(0, 6), ancestor: overlay);
-  final width = box.size.width;
+  var topLeft = box.localToGlobal(box.paintBounds.bottomLeft + const Offset(0, 6), ancestor: overlay);
+  final room = overlay.size.width - 32;
+  final width = box.size.width >= minWidth ? box.size.width : (minWidth < room ? minWidth : room);
+  if (topLeft.dx + width > overlay.size.width - 16) topLeft = Offset(overlay.size.width - 16 - width, topLeft.dy);
   return showMenu<T>(
     context: context,
     position: RelativeRect.fromLTRB(topLeft.dx, topLeft.dy, overlay.size.width - topLeft.dx - width, 0),

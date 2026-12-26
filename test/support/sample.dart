@@ -63,7 +63,7 @@ final sampleStateRich = () {
       {'path': '/downloads/$name', 'name': name, 'level': level, 'status': status, 'why': why, 'canTryNow': tryNow};
   Map<String, Object?> item(String name, String newName, String status, String level, int score, {bool matched = true}) => {
         'id': '/downloads/$name', 'name': name, 'newName': newName, 'level': level, 'state': status, 'status': status,
-        'group': level, 'matched': matched, 'score': score, 'locked': false,
+        'group': level, 'matched': matched, 'score': score, 'locked': false, 'source': matched ? 'TMDB' : '',
       };
   return <String, Object?>{
     ...sampleState,
@@ -229,5 +229,25 @@ final sampleFileDetails = {
       {'index': 1, 'thumbnail': '', 'width': 680, 'height': 1000, 'language': '', 'source': 'TVmaze'},
       {'index': 2, 'thumbnail': '', 'width': 2000, 'height': 3000, 'language': 'en', 'source': 'TMDB'},
     ]},
+  },
+};
+
+/// What files_review answers once two files have been searched.
+final sampleReview = {
+  'ok': true,
+  'message': '',
+  'review': {
+    'running': false, 'done': 2, 'total': 2,
+    'items': [
+      {'id': '/downloads/3 Body Problem - Red Coast.mp4', 'name': '3 Body Problem - Red Coast.mp4', 'newName': '', 'kind': 'tv',
+       'season': 1, 'episode': 1, 'query': '3 Body Problem', 'matched': true, 'score': 78, 'source': 'TMDB', 'running': false, 'error': '',
+       'results': [
+         {'index': 0, 'title': '3 Body Problem', 'year': '2024', 'source': 'TMDB', 'score': 92, 'episode': 'S01E01',
+          'overview': 'A fateful decision in 1960s China echoes across space and time.'},
+         {'index': 1, 'title': 'Three-Body', 'year': '2023', 'source': 'TVmaze', 'score': 64, 'episode': 'S01E01', 'overview': ''},
+       ]},
+      {'id': '/downloads/movie_final_v2.mp4', 'name': 'movie_final_v2.mp4', 'newName': '', 'kind': 'movie', 'season': 0, 'episode': 0,
+       'query': 'movie final v2', 'matched': false, 'score': 0, 'source': '', 'running': false, 'error': 'No matches found', 'results': []},
+    ],
   },
 };

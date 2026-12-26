@@ -138,6 +138,7 @@ class FileItem {
     required this.matched,
     required this.score,
     required this.locked,
+    this.source = '',
   });
 
   final String id;
@@ -151,6 +152,9 @@ class FileItem {
   final int score;
   final bool locked;
 
+  /// Where the match came from, such as TMDB (MediaFlo 1.18.0 and later).
+  final String source;
+
   factory FileItem.fromJson(Map<String, dynamic> j) => FileItem(
         id: _str(j['id']),
         name: _str(j['name']),
@@ -162,6 +166,7 @@ class FileItem {
         matched: _bool(j['matched']),
         score: (_num(j['score']) ?? 0).round(),
         locked: _bool(j['locked']),
+        source: _str(j['source']),
       );
 }
 

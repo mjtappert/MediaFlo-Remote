@@ -78,6 +78,16 @@ class Words {
 
   // One file before applying (MediaFlo 1.18.0 and later).
   static const fileTitle = 'File';
+  static const matchMenu = 'Match';
+  static const reviewMatches = 'Review matches…';
+  static const reviewMatchesTip = 'Search the selected files there, and choose the match for each before using them';
+  static const matchTop = 'Match top results';
+  static const matchTopTip = 'Match the selected files there with the top result, as Match all does';
+  static const reviewTitle = 'Review matches';
+  static const reviewHint = 'Choose the match for each file. Nothing is written until you apply.';
+  static const skip = 'Leave as it is';
+  static const useThese = 'Use these';
+  static const searching = 'Searching…';
   static const matchSection = 'Match';
   static const searchAgain = 'Search again';
   static const searchTip = 'Search the sources again, with this search';

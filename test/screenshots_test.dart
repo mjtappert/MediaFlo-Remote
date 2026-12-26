@@ -90,6 +90,7 @@ Future<void> _app(WidgetTester tester, ThemeMode mode,
           final action = r.method == 'POST' ? (jsonDecode(r.body) as Map)['action'] : null;
           if (action == 'browse') return _json(sampleListing);
           if (action == 'file_details') return _json(sampleFileDetails);
+          if (action == 'files_review') return _json(sampleReview);
           if (action != null) return _json({'ok': true, 'message': ''});
           return _json(sampleStateRich);
         })),
@@ -209,6 +210,21 @@ void main() {
       await _save(tester, '17-file-artwork-$suffix');
       await tester.drag(find.byType(ListView).last, const Offset(0, -1400));
       await _save(tester, '18-file-subtitles-$suffix');
+    });
+
+    testWidgets('review matches $suffix', (tester) async {
+      await _app(tester, mode);
+      await tester.tap(find.textContaining('File list'));
+      await _settle(tester);
+      await tester.tap(find.byType(Checkbox).at(3));
+      await tester.tap(find.byType(Checkbox).at(4));
+      await _settle(tester);
+      await tester.tap(find.text('Match'));
+      await _save(tester, '19-match-menu-$suffix');
+      await tester.tap(find.text('Review matches…'));
+      await _save(tester, '20-review-$suffix');
+      await tester.tap(find.text('Use these'));
+      await _settle(tester);
     });
 
     testWidgets('app settings $suffix', (tester) async {

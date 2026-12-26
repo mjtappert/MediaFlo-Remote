@@ -7,6 +7,7 @@ import 'state/connection.dart';
 import 'state/theme_settings.dart';
 import 'theme/mf_colors.dart';
 import 'theme/mf_theme.dart';
+import 'theme/widgets.dart';
 import 'ui/home_page.dart';
 
 /// The app, given its stores so tests can supply their own.
@@ -34,6 +35,7 @@ class MediaFloRemoteApp extends StatelessWidget {
           theme: buildMfTheme(MfColors.lightTheme, fontFallback: fontFallback),
           darkTheme: buildMfTheme(MfColors.darkTheme, fontFallback: fontFallback),
           themeMode: settings.mode,
+          builder: (context, child) => MfButtonLabels(mode: settings.buttonLabels, child: child!),
           home: HomePage(connectionFor: connectionFor),
         ),
       ),

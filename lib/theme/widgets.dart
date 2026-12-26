@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../state/theme_settings.dart';
 import 'mf_colors.dart';
 import 'mf_icon.dart';
 import 'mf_theme.dart';
@@ -47,6 +48,20 @@ class MfCard extends StatelessWidget {
   }
 }
 
+/// The Button labels choice for the buttons below it, and whether there is room for their labels now. A button
+/// row in Adaptive sets [roomy] from whether its buttons fit on one line with their labels.
+class MfButtonLabels extends InheritedWidget {
+  const MfButtonLabels({super.key, required this.mode, this.roomy = true, required super.child});
+
+  final ButtonLabels mode;
+  final bool roomy;
+
+  static MfButtonLabels? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<MfButtonLabels>();
+
+  @override
+  bool updateShouldNotify(MfButtonLabels old) => old.mode != mode || old.roomy != roomy;
+}
+
 /// A button as MediaFlo draws them (plugin/ActionButton.qml). [primary] fills it with the accent, [danger] draws it
 /// in the bad color. With an icon and no label it is a square icon button named by [tip].
 class MfButton extends StatelessWidget {
@@ -59,6 +74,7 @@ class MfButton extends StatelessWidget {
     this.primary = false,
     this.danger = false,
     this.opensMenu = false,
+    this.compact = false,
   });
 
   final String? label;
@@ -69,18 +85,43 @@ class MfButton extends StatelessWidget {
   final bool danger;
   final bool opensMenu;
 
+  /// A smaller button that sits in a list row beside a status pill.
+  final bool compact;
+
+  static const _textStyle = TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
+
+  /// Its width with its label shown, to tell whether a row of buttons fits.
+  double labelledWidth(BuildContext context) {
+    if (label == null) return opensMenu ? 52 : 40;
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: DefaultTextStyle.of(context).style.merge(_textStyle)),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = painter.width + (icon != null ? 24 : 0) + (opensMenu ? 13 : 0) + 28;
+    return width < 72 ? 72 : width;
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.mf;
     final enabled = onPressed != null;
     final ink = primary ? c.accentText : danger ? MfColors.bad : c.text;
-    final iconOnly = label == null && icon != null;
+    final labels = MfButtonLabels.of(context);
+    // Only buttons with both an icon and a label drop the label, as on the desktop.
+    final labelHidden = label != null &&
+        icon != null &&
+        labels != null &&
+        (labels.mode == ButtonLabels.icons || (labels.mode == ButtonLabels.adaptive && !labels.roomy));
+    final shownLabel = labelHidden ? null : label;
+    final iconOnly = shownLabel == null && icon != null;
+    final tip = labelHidden ? label : this.tip;
     final child = Row(mainAxisSize: MainAxisSize.min, children: [
-      if (icon != null) MfIcon(icon!, color: ink, size: 17),
-      if (icon != null && label != null) const SizedBox(width: 7),
-      if (label != null)
+      if (icon != null) MfIcon(icon!, color: ink, size: compact ? 15 : 17),
+      if (icon != null && shownLabel != null) const SizedBox(width: 7),
+      if (shownLabel != null)
         Flexible(
-          child: Text(label!, overflow: TextOverflow.ellipsis, style: TextStyle(color: ink, fontSize: 14, fontWeight: FontWeight.w600)),
+          child: Text(shownLabel, overflow: TextOverflow.ellipsis, style: _textStyle.copyWith(color: ink, fontSize: compact ? 12.5 : 14)),
         ),
       if (opensMenu) Padding(padding: const EdgeInsets.only(left: 6), child: MfCaret(color: ink)),
     ]);
@@ -96,9 +137,10 @@ class MfButton extends StatelessWidget {
         child: InkWell(
           onTap: onPressed,
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: 40, minWidth: iconOnly ? (opensMenu ? 52 : 40) : 72),
+            constraints: BoxConstraints(
+                minHeight: compact ? 32 : 40, minWidth: iconOnly ? (compact ? 32 : (opensMenu ? 52 : 40)) : (compact ? 0 : 72)),
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: iconOnly ? 8 : 14, vertical: 8),
+              padding: EdgeInsets.symmetric(horizontal: iconOnly ? (compact ? 6 : 8) : (compact ? 10 : 14), vertical: compact ? 5 : 8),
               child: Center(widthFactor: 1, heightFactor: 1, child: child),
             ),
           ),
@@ -111,7 +153,7 @@ class MfButton extends StatelessWidget {
       label: label ?? tip,
       excludeSemantics: true,
       onTap: onPressed,
-      child: tip != null ? Tooltip(message: tip!, child: button) : button,
+      child: tip != null ? Tooltip(message: tip, child: button) : button,
     );
   }
 }

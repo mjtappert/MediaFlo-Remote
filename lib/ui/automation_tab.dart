@@ -96,26 +96,35 @@ class _AutomationTabState extends State<AutomationTab> {
             padding: const EdgeInsets.fromLTRB(38, 4, 10, 10),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: Text(file.name, style: TextStyle(color: c.text, fontSize: 13))),
-                if (file.status.isNotEmpty) ...[const SizedBox(width: 10), MfPill(file.status, level: file.level)],
-              ]),
-              if (file.why.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Muted(file.why)),
-              if (file.canTryNow)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: MfButton(
-                    label: Words.tryNow,
-                    icon: 'bolt',
-                    tip: Words.tryNowTip,
-                    onPressed: canRun
-                        ? () async {
-                            if (await confirm(context, Words.tryNowAsk(file.path), title: Words.tryNowTitle, ok: Words.tryNow)) {
-                              await connection.perform('try_now', {'path': file.path});
-                            }
-                          }
-                        : null,
-                  ),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(file.name, style: TextStyle(color: c.text, fontSize: 13)),
+                    if (file.why.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Muted(file.why)),
+                  ]),
                 ),
+                const SizedBox(width: 10),
+                // As on the desktop, Try now sits with the file's status, for a file still waiting to settle.
+                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  if (file.status.isNotEmpty) MfPill(file.status, level: file.level),
+                  if (file.canTryNow)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: MfButton(
+                        label: Words.tryNow,
+                        icon: 'bolt',
+                        tip: Words.tryNowTip,
+                        compact: true,
+                        onPressed: canRun
+                            ? () async {
+                                if (await confirm(context, Words.tryNowAsk(file.path), title: Words.tryNowTitle, ok: Words.tryNow)) {
+                                  await connection.perform('try_now', {'path': file.path});
+                                }
+                              }
+                            : null,
+                      ),
+                    ),
+                ]),
+              ]),
             ]),
           ),
     ];

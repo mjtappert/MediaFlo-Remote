@@ -61,7 +61,8 @@ Future<void> _save(WidgetTester tester, String name) async {
   });
 }
 
-Future<void> _app(WidgetTester tester, ThemeMode mode, {bool withComputer = true, bool browse = false}) async {
+Future<void> _app(WidgetTester tester, ThemeMode mode,
+    {bool withComputer = true, bool browse = false, ButtonLabels labels = ButtonLabels.labels}) async {
   tester.view.devicePixelRatio = 2;
   tester.view.physicalSize = const Size(780, 1688);
   addTearDown(tester.view.resetPhysicalSize);
@@ -75,6 +76,7 @@ Future<void> _app(WidgetTester tester, ThemeMode mode, {bool withComputer = true
   }
   final theme = ThemeSettings(MemoryStorage());
   await theme.setMode(mode);
+  await theme.setButtonLabels(labels);
   await tester.pumpWidget(RepaintBoundary(
     key: _frame,
     child: MediaFloRemoteApp(
@@ -165,6 +167,17 @@ void main() {
       await _app(tester, mode);
       await tester.tap(find.text('Media server').first);
       await _save(tester, '0-computers-$suffix');
+    });
+
+    testWidgets('icons only $suffix', (tester) async {
+      await _app(tester, mode, labels: ButtonLabels.icons);
+      await _save(tester, '10-icons-$suffix');
+    });
+
+    testWidgets('adaptive $suffix', (tester) async {
+      await _app(tester, mode, labels: ButtonLabels.adaptive);
+      await tester.tap(find.textContaining('File list'));
+      await _save(tester, '11-adaptive-$suffix');
     });
 
     testWidgets('app settings $suffix', (tester) async {

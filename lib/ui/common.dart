@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../state/theme_settings.dart';
 import '../theme/mf_colors.dart';
 import '../theme/mf_icon.dart';
 import '../theme/widgets.dart';
@@ -63,14 +64,27 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-/// A row of buttons that wraps onto more lines when the screen is narrow (a Flow on the desktop).
+/// A row of buttons that wraps onto more lines when the screen is narrow (a Flow on the desktop). With Button labels
+/// on Adaptive, its buttons keep their labels while they all fit on one line, and show icons only when they do not.
 class ButtonRow extends StatelessWidget {
   const ButtonRow({super.key, required this.children, this.alignment = WrapAlignment.start});
   final List<Widget> children;
   final WrapAlignment alignment;
+  static const spacing = 8.0;
 
   @override
-  Widget build(BuildContext context) => Wrap(spacing: 8, runSpacing: 8, alignment: alignment, children: children);
+  Widget build(BuildContext context) {
+    final labels = MfButtonLabels.of(context);
+    final row = Wrap(spacing: spacing, runSpacing: spacing, alignment: alignment, children: children);
+    if (labels == null || labels.mode != ButtonLabels.adaptive) return row;
+    return LayoutBuilder(builder: (context, constraints) {
+      var width = -spacing;
+      for (final child in children) {
+        width += spacing + (child is MfButton ? child.labelledWidth(context) : 96);
+      }
+      return MfButtonLabels(mode: labels.mode, roomy: width <= constraints.maxWidth, child: row);
+    });
+  }
 }
 
 /// The dim "detail" line under a title.

@@ -86,9 +86,9 @@ Future<void> _app(WidgetTester tester, ThemeMode mode,
       connectionFor: (computer) => RemoteConnection(
         computer,
         api: RemoteApi(computer, client: MockClient((r) async {
-          if (r.method == 'POST' && (jsonDecode(r.body) as Map)['action'] == 'browse') {
-            return _json(sampleListing);
-          }
+          final action = r.method == 'POST' ? (jsonDecode(r.body) as Map)['action'] : null;
+          if (action == 'browse') return _json(sampleListing);
+          if (action != null) return _json({'ok': true, 'message': ''});
           return _json(sampleStateRich);
         })),
       )..refresh(),
@@ -178,6 +178,17 @@ void main() {
       await _app(tester, mode, labels: ButtonLabels.adaptive);
       await tester.tap(find.textContaining('File list'));
       await _save(tester, '11-adaptive-$suffix');
+    });
+
+    testWidgets('courier folder $suffix', (tester) async {
+      await _app(tester, mode);
+      await tester.tap(find.textContaining('Plugins'));
+      await _settle(tester);
+      await tester.tap(find.text('Courier'));
+      await _settle(tester);
+      await _save(tester, '13-courier-$suffix');
+      await tester.tap(find.text('Browse…'));
+      await _save(tester, '14-server-folder-$suffix');
     });
 
     testWidgets('app settings $suffix', (tester) async {

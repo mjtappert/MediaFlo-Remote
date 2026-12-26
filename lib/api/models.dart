@@ -300,7 +300,7 @@ class PanelItem {
       );
 }
 
-enum SettingType { switchType, choice, number, text }
+enum SettingType { switchType, choice, number, text, folder }
 
 class PanelOption {
   PanelOption(this.value, this.label);
@@ -321,6 +321,8 @@ class PanelSetting {
     required this.maximum,
     required this.suffix,
     required this.placeholder,
+    this.browse = false,
+    this.listing,
   });
 
   final String key;
@@ -337,11 +339,18 @@ class PanelSetting {
   final String suffix;
   final String placeholder;
 
+  /// For a folder setting: whether the plugin can list folders there to choose from (MediaFlo 1.17.5 and later).
+  final bool browse;
+
+  /// What the plugin last listed while someone browses, or null.
+  final PluginListing? listing;
+
   factory PanelSetting.fromJson(Map<String, dynamic> j) {
     final type = switch (_str(j['type'])) {
       'switch' => SettingType.switchType,
       'choice' => SettingType.choice,
       'number' => SettingType.number,
+      'folder' => SettingType.folder,
       _ => SettingType.text,
     };
     final raw = j['value'];
@@ -361,8 +370,31 @@ class PanelSetting {
       maximum: (_num(j['maximum']) ?? 999999).toInt(),
       suffix: _str(j['suffix']),
       placeholder: _str(j['placeholder']),
+      browse: _bool(j['browse']),
+      listing: j['listing'] is Map ? PluginListing.fromJson(_map(j['listing'])) : null,
     );
   }
+}
+
+/// A plugin's listing of a folder only it can see, such as on its server, for a browsable folder setting.
+class PluginListing {
+  PluginListing({required this.path, required this.parent, required this.folders, required this.more, required this.loading, required this.problem});
+
+  final String path;
+  final String parent;
+  final List<BrowseEntry> folders;
+  final bool more;
+  final bool loading;
+  final String problem;
+
+  factory PluginListing.fromJson(Map<String, dynamic> j) => PluginListing(
+        path: _str(j['path']),
+        parent: _str(j['parent']),
+        folders: _list(j['folders'], (e) => BrowseEntry(name: _str(e['name']), path: _str(e['path']))),
+        more: _bool(j['more']),
+        loading: _bool(j['loading']),
+        problem: _str(j['problem']),
+      );
 }
 
 /// What a plugin action wants chosen first: nothing, files or a folder on the other computer.

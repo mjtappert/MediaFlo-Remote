@@ -103,6 +103,19 @@ void main() {
     });
   });
 
+  test('a browsable folder setting and its listing are read', () {
+    final setting = PanelSetting.fromJson({
+      'key': 'folder', 'type': 'folder', 'label': 'Upload folder', 'value': '/srv', 'browse': true,
+      'listing': {'path': '/srv', 'parent': '/', 'loading': true, 'folders': [{'name': 'TV', 'path': '/srv/TV'}]},
+    });
+    expect(setting.type, SettingType.folder);
+    expect((setting.value, setting.browse), ('/srv', true));
+    expect(setting.listing!.folders.single.path, '/srv/TV');
+    expect(setting.listing!.loading, isTrue);
+    final old = PanelSetting.fromJson({'key': 'folder', 'type': 'text', 'label': 'Upload folder', 'value': '/srv'});
+    expect((old.type, old.browse, old.listing), (SettingType.text, false, null));
+  });
+
   group('PairingLink', () {
     test('parses a link', () {
       final link = PairingLink.parse('mediaflo://pair?name=Media%20server&host=100.64.0.7&port=47900&code=K7QM-2HXP-9RTD-4WVA')!;

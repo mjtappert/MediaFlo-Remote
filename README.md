@@ -16,8 +16,9 @@ MediaFlo Remote is in testing. Builds are on the [releases page](https://github.
 
 ## Install a test build
 
-- **Android:** download `MediaFlo-Remote-<version>.apk` from the latest release and open it. Android asks once to allow
-  installs from your browser or file manager. Later builds install over earlier ones.
+- **Android:** download `MediaFlo-Remote-<version>-arm64.apk` from the latest release and open it; nearly every phone
+  from the last several years takes it. `-arm32.apk` is for older 32-bit phones. Android asks once to allow installs
+  from your browser or file manager. Later builds install over earlier ones.
 - **iOS:** the release has `MediaFlo-Remote-<version>-unsigned.ipa`. iOS only installs signed apps, so sign and install it
   from a Windows, Mac, or Linux computer with [Sideloadly](https://sideloadly.io/) or [AltStore](https://altstore.io/)
   and your Apple ID. With a free Apple ID the app has to be signed again every 7 days.

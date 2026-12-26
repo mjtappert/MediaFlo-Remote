@@ -9,6 +9,7 @@ import '../theme/mf_icon.dart';
 import '../theme/mf_theme.dart';
 import '../theme/widgets.dart';
 import 'browse_page.dart';
+import 'plugin_folder_page.dart';
 import 'common.dart';
 import 'words.dart';
 
@@ -140,6 +141,15 @@ class _PluginsTabState extends State<PluginsTab> {
                 key: ValueKey(s.key),
                 setting: s,
                 onChanged: (v) => connection.perform('plugin_setting', {'plugin': panel.id, 'key': s.key, 'value': v}),
+                onBrowse: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ChangeNotifierProvider.value(
+                      value: connection,
+                      child: PluginFolderPage(panelId: panel.id, settingKey: s.key),
+                    ),
+                  ),
+                ),
               ),
           ]),
         ),
@@ -393,9 +403,12 @@ class _QueueRow extends StatelessWidget {
 }
 
 class _SettingRow extends StatefulWidget {
-  const _SettingRow({super.key, required this.setting, required this.onChanged});
+  const _SettingRow({super.key, required this.setting, required this.onChanged, this.onBrowse});
   final PanelSetting setting;
   final void Function(Object value) onChanged;
+
+  /// Opens the folders the plugin can see, for a browsable folder setting.
+  final VoidCallback? onBrowse;
 
   @override
   State<_SettingRow> createState() => _SettingRowState();
@@ -408,7 +421,8 @@ class _SettingRowState extends State<_SettingRow> {
   @override
   void didUpdateWidget(_SettingRow old) {
     super.didUpdateWidget(old);
-    if (widget.setting.type == SettingType.text && !_focus.hasFocus && _text.text != '${widget.setting.value}') {
+    final typed = widget.setting.type == SettingType.text || widget.setting.type == SettingType.folder;
+    if (typed && !_focus.hasFocus && _text.text != '${widget.setting.value}') {
       _text.text = '${widget.setting.value}';
     }
   }
@@ -466,6 +480,29 @@ class _SettingRowState extends State<_SettingRow> {
             suffix: s.suffix,
             onChanged: s.enabled ? (v) => widget.onChanged(v) : null,
           ),
+        ]),
+      SettingType.folder => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          label,
+          const SizedBox(height: 4),
+          Row(children: [
+            Expanded(
+              child: TextField(
+                controller: _text,
+                focusNode: _focus,
+                enabled: s.enabled,
+                autocorrect: false,
+                keyboardType: TextInputType.url,
+                decoration: InputDecoration(hintText: s.placeholder),
+                onSubmitted: (v) {
+                  if (v != '${s.value}') widget.onChanged(v);
+                },
+              ),
+            ),
+            if (s.browse) ...[
+              const SizedBox(width: 8),
+              MfButton(label: Words.browse, icon: 'folder', tip: Words.browseTip, onPressed: s.enabled ? widget.onBrowse : null),
+            ],
+          ]),
         ]),
       SettingType.text => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           label,

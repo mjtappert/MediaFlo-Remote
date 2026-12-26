@@ -112,7 +112,7 @@ class _About extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Controls MediaFlo $minimumMediaFlo or later on your other computers over Tailscale.',
+                      'Controls MediaFlo $minimumMediaFlo or later on your other computers, over Tailscale or your local network.',
                       style: TextStyle(color: c.muted, fontSize: 12.5),
                     ),
                   ],

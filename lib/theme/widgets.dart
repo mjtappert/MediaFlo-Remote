@@ -62,6 +62,80 @@ class MfCard extends StatelessWidget {
   }
 }
 
+/// A card that folds to its title and a one-line summary, and opens to its content when tapped.
+class MfFoldCard extends StatelessWidget {
+  const MfFoldCard({
+    super.key,
+    required this.title,
+    this.summary = '',
+    required this.open,
+    required this.onToggle,
+    required this.child,
+    this.trailing,
+  });
+
+  final String title;
+  final String summary;
+  final bool open;
+  final VoidCallback onToggle;
+  final Widget child;
+
+  /// Something beside the title, such as a status dot.
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mf;
+    final header = Semantics(
+      button: true,
+      expanded: open,
+      header: true,
+      label: summary.isEmpty ? title : '$title, $summary',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onToggle,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(15, 13, 12, 13),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: TextStyle(color: c.text, fontSize: 15, fontWeight: FontWeight.w600)),
+                if (summary.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(summary, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 12)),
+                  ),
+              ]),
+            ),
+            if (trailing != null) ...[trailing!, const SizedBox(width: 10)],
+            AnimatedRotation(
+              turns: open ? 0.5 : 0,
+              duration: const Duration(milliseconds: 140),
+              child: MfCaret(color: c.muted, size: 8),
+            ),
+          ]),
+        ),
+      ),
+    );
+    return Material(
+      color: c.panel,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MfRadius.card), side: BorderSide(color: c.border)),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        header,
+        AnimatedSize(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOut,
+          alignment: Alignment.topCenter,
+          child: open
+              ? Padding(padding: const EdgeInsets.fromLTRB(15, 0, 15, 15), child: child)
+              : const SizedBox(width: double.infinity),
+        ),
+      ]),
+    );
+  }
+}
+
 /// The Button labels choice for the buttons below it, and whether there is room for their labels now. A button
 /// row in Adaptive sets [roomy] from whether its buttons fit on one line with their labels.
 class MfButtonLabels extends InheritedWidget {
@@ -89,6 +163,7 @@ class MfButton extends StatelessWidget {
     this.danger = false,
     this.opensMenu = false,
     this.compact = false,
+    this.dense = false,
   });
 
   final String? label;
@@ -101,6 +176,9 @@ class MfButton extends StatelessWidget {
 
   /// A smaller button that sits in a list row beside a status pill.
   final bool compact;
+
+  /// Less space at the sides, for buttons that share a line in equal widths (ActionGrid).
+  final bool dense;
 
   static const _textStyle = TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
 
@@ -139,7 +217,7 @@ class MfButton extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (icon != null) MfIcon(icon!, color: ink, size: compact ? 15 : 17),
-        if (icon != null && shownLabel != null) const SizedBox(width: 7),
+        if (icon != null && shownLabel != null) SizedBox(width: dense ? 5 : 7),
         if (shownLabel != null)
           Flexible(
             child: Text(
@@ -173,7 +251,7 @@ class MfButton extends StatelessWidget {
             ),
             child: Padding(
               padding: EdgeInsets.symmetric(
-                horizontal: iconOnly ? (compact ? 6 : 8) : (compact ? 10 : 14),
+                horizontal: iconOnly ? (compact ? 6 : 8) : (compact ? 10 : (dense ? 8 : 14)),
                 vertical: compact ? 5 : 8,
               ),
               child: Center(widthFactor: 1, heightFactor: 1, child: child),
@@ -632,7 +710,8 @@ class MfPluginGlyph extends StatelessWidget {
   }
 }
 
-/// A whole-number setting with − and + on either side of its value (InspectorNumber.qml).
+/// A whole-number setting with − and + buttons on either side of its value (InspectorNumber.qml). Tapping the value
+/// types one in. [expand] lets the value take the width it is given, for steppers that share a line.
 class MfStepper extends StatelessWidget {
   const MfStepper({
     super.key,
@@ -640,59 +719,118 @@ class MfStepper extends StatelessWidget {
     required this.minimum,
     required this.maximum,
     this.suffix = '',
+    this.label = '',
+    this.expand = false,
     this.onChanged,
   });
   final int value;
   final int minimum;
   final int maximum;
   final String suffix;
+
+  /// What the number is, for the box that types one in and for screen readers.
+  final String label;
+  final bool expand;
   final ValueChanged<int>? onChanged;
+
+  Future<void> _type(BuildContext context) async {
+    final c = context.mf;
+    final controller = TextEditingController(text: '$value');
+    controller.selection = TextSelection(baseOffset: 0, extentOffset: controller.text.length);
+    int? parse(String text) {
+      return int.tryParse(text.trim())?.clamp(minimum, maximum);
+    }
+
+    final typed = await showDialog<int>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: label.isEmpty ? null : Text(label, style: TextStyle(color: c.text, fontSize: 16, fontWeight: FontWeight.w700)),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(helperText: '$minimum–$maximum'),
+          onSubmitted: (text) => Navigator.pop(context, parse(text)),
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        actions: [
+          MfButton(label: 'Cancel', onPressed: () => Navigator.pop(context)),
+          MfButton(label: 'OK', primary: true, onPressed: () => Navigator.pop(context, parse(controller.text))),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (typed != null && typed != value) onChanged?.call(typed);
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.mf;
-    Widget step(String glyph, int delta, String label) {
-      final next = value + delta;
+    Widget step(bool more) {
+      final next = value + (more ? 1 : -1);
       final usable = onChanged != null && next >= minimum && next <= maximum;
+      final ink = usable ? c.text : c.muted;
       return Semantics(
         button: true,
-        label: label,
+        label: '${more ? 'More' : 'Less'}${label.isEmpty ? '' : ' $label'}',
         enabled: usable,
         excludeSemantics: true,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(6),
-          onTap: usable ? () => onChanged!(next) : null,
-          child: SizedBox(
-            width: 40,
-            height: 36,
-            child: Center(
-              child: Text(glyph, style: TextStyle(color: usable ? c.text : c.muted, fontSize: 18)),
+        child: Opacity(
+          opacity: usable ? 1 : 0.45,
+          child: Material(
+            color: c.raised,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MfRadius.control - 2), side: BorderSide(color: c.border)),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: usable ? () => onChanged!(next) : null,
+              child: SizedBox(
+                width: 38,
+                height: 36,
+                child: Stack(alignment: Alignment.center, children: [
+                  Container(width: 13, height: 2, decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(1))),
+                  if (more) Container(width: 2, height: 13, decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(1))),
+                ]),
+              ),
             ),
           ),
         ),
       );
     }
 
+    final number = Semantics(
+      button: onChanged != null,
+      label: '${label.isEmpty ? '' : '$label '}$value',
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(6),
+        onTap: onChanged == null ? null : () => _type(context),
+        child: Container(
+          height: 36,
+          constraints: const BoxConstraints(minWidth: 44),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Text(
+            '$value${suffix.isEmpty ? '' : ' $suffix'}',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: c.text, fontSize: 15, fontWeight: FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()]),
+          ),
+        ),
+      ),
+    );
+
     return Opacity(
       opacity: onChanged == null ? 0.48 : 1,
       child: Container(
-        height: 42,
+        height: 44,
         padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(color: c.window, borderRadius: BorderRadius.circular(MfRadius.control)),
+        decoration: BoxDecoration(
+          color: c.field,
+          borderRadius: BorderRadius.circular(MfRadius.control),
+          border: Border.all(color: c.border),
+        ),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            step('−', -1, 'Less'),
-            ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 40),
-              child: Text(
-                '$value${suffix.isEmpty ? '' : ' $suffix'}',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: c.text, fontSize: 14),
-              ),
-            ),
-            step('+', 1, 'More'),
-          ],
+          mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+          children: [step(false), if (expand) Expanded(child: number) else number, step(true)],
         ),
       ),
     );

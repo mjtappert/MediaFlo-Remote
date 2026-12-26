@@ -13,6 +13,7 @@ import '../theme/mf_icon.dart';
 import '../theme/mf_theme.dart';
 import '../theme/widgets.dart';
 import 'common.dart';
+import 'frame_page.dart';
 import 'words.dart';
 
 /// One file before applying, as the desktop's inspector shows it: what it is matched to, what applying will change,
@@ -39,6 +40,11 @@ class _FilePageState extends State<FilePage> {
   int _season = 0;
   int _episode = 0;
   bool _searchOpen = false;
+
+  /// The cards that are open; Match and What applying changes start open.
+  final Set<String> _open = {'match', 'changes'};
+  bool _allFields = false;
+  final Set<String> _expandedFields = {};
 
   RemoteConnection get _connection => context.read<RemoteConnection>();
 
@@ -123,14 +129,14 @@ class _FilePageState extends State<FilePage> {
                         child: GestureDetector(onTap: connection.dismissNotice, child: MfBanner(level: notice.level, title: notice.message)),
                       ),
                     _header(c, details),
-                    const SizedBox(height: 12),
-                    if (!details.sidecar) ...[_match(c, details), const SizedBox(height: 12)],
+                    const SizedBox(height: 14),
+                    if (!details.sidecar) ...[_match(c, details), const SizedBox(height: 10)],
                     _changes(c, details),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     _nameCard(c, details),
-                    if (!details.sidecar && details.fields.isNotEmpty) ...[const SizedBox(height: 12), _metadata(c, details)],
-                    if (!details.sidecar) ...[const SizedBox(height: 12), _artwork(c, details)],
-                    if (!details.sidecar) ...[const SizedBox(height: 12), _subtitles(c, details)],
+                    if (!details.sidecar && details.fields.isNotEmpty) ...[const SizedBox(height: 10), _metadata(c, details)],
+                    if (!details.sidecar) ...[const SizedBox(height: 10), _artwork(c, details)],
+                    if (!details.sidecar) ...[const SizedBox(height: 10), _subtitles(c, details)],
                   ],
                 ),
               ),
@@ -138,24 +144,41 @@ class _FilePageState extends State<FilePage> {
     );
   }
 
-  Widget _header(MfColors c, FileDetails d) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(d.newName, style: TextStyle(color: c.text, fontSize: 16, fontWeight: FontWeight.w600)),
-        if (d.newName != d.name) Padding(padding: const EdgeInsets.only(top: 2), child: Muted(d.name)),
-        const SizedBox(height: 8),
-        Wrap(spacing: 10, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          MfPill(d.status, level: d.level),
-          if (d.matched && d.score > 0) Muted('${Words.score} ${d.score}'),
-        ]),
-        const SizedBox(height: 10),
-        ButtonRow(children: [
-          MfButton(
-            label: Words.applyThis,
-            icon: 'check',
-            primary: true,
-            onPressed: d.editable && d.problem.isEmpty ? () => _apply(d) : null,
-          ),
-        ]),
-      ]);
+  void _toggle(String card) => setState(() => _open.contains(card) ? _open.remove(card) : _open.add(card));
+
+  /// The poster, what the file is, its status, and Apply this file.
+  Widget _header(MfColors c, FileDetails d) {
+    final card = d.card;
+    final title = card != null && str(card['title']).isNotEmpty ? str(card['title']) : d.newName;
+    final meta = card != null ? str(card['meta']) : '';
+    final score = d.matched && d.score > 0 ? [if (d.source.isNotEmpty) d.source, '${Words.score} ${d.score}'].join(' · ') : '';
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (!d.sidecar) ...[Poster(url: d.poster, width: 92), const SizedBox(width: 14)],
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: TextStyle(color: c.text, fontSize: 17, fontWeight: FontWeight.w700)),
+            if (meta.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Muted(meta, size: 12.5)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 10, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              MfPill(d.status, level: d.level),
+              if (score.isNotEmpty) Muted(score),
+            ]),
+            const SizedBox(height: 8),
+            Text(d.newName, style: TextStyle(color: c.text, fontSize: 12.5)),
+            if (d.newName != d.name) Padding(padding: const EdgeInsets.only(top: 2), child: Muted(d.name, size: 11.5)),
+          ]),
+        ),
+      ]),
+      const SizedBox(height: 12),
+      MfButton(
+        label: Words.applyThis,
+        icon: 'check',
+        primary: true,
+        onPressed: d.editable && d.problem.isEmpty ? () => _apply(d) : null,
+      ),
+    ]);
+  }
 
   Future<void> _apply(FileDetails d) async {
     final name = _connection.state?.name ?? '';
@@ -169,31 +192,32 @@ class _FilePageState extends State<FilePage> {
 
   Widget _match(MfColors c, FileDetails d) {
     final card = d.card;
-    return MfCard(
+    return MfFoldCard(
       title: Words.matchSection,
+      summary: str(d.banner['headline']),
+      trailing: MfStatusDot(level: str(d.banner['level']).isEmpty ? 'muted' : str(d.banner['level'])),
+      open: _open.contains('match'),
+      onToggle: () => _toggle('match'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        MfBanner(level: str(d.banner['level']), title: str(d.banner['headline']), detail: str(d.banner['details'])),
-        if (card != null) ...[
-          const SizedBox(height: 12),
-          Text(str(card['title']), style: TextStyle(color: c.text, fontSize: 15, fontWeight: FontWeight.w600)),
-          if (str(card['meta']).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Muted(str(card['meta']))),
-          if (str(card['overview']).isNotEmpty)
-            Padding(padding: const EdgeInsets.only(top: 8), child: Text(str(card['overview']), style: TextStyle(color: c.text, fontSize: 13))),
-          if (d.episodeOrder.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Muted('Episode order: ${d.episodeOrder}')),
-        ],
+        if (str(d.banner['details']).isNotEmpty) Muted(str(d.banner['details'])),
+        if (card != null && str(card['overview']).isNotEmpty)
+          Padding(padding: const EdgeInsets.only(top: 8), child: Text(str(card['overview']), style: TextStyle(color: c.text, fontSize: 13, height: 1.35))),
+        if (d.episodeOrder.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Muted('Episode order: ${d.episodeOrder}')),
         const SizedBox(height: 12),
-        ButtonRow(children: [
+        ActionGrid(others: [
           MfButton(
             label: Words.searchAgain,
             icon: 'search',
             tip: Words.searchTip,
             opensMenu: !_searchOpen,
+            dense: true,
             onPressed: d.editable ? () => setState(() => _searchOpen = !_searchOpen) : null,
           ),
           if (d.link.isNotEmpty)
             MfButton(
               label: '${Words.openSource} ${d.source}',
               icon: 'export',
+              dense: true,
               onPressed: () => launchUrl(Uri.parse(d.link), mode: LaunchMode.externalApplication),
             ),
         ]),
@@ -239,10 +263,7 @@ class _FilePageState extends State<FilePage> {
           ]),
         ],
         const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: MfButton(label: Words.search, icon: 'search', primary: true, onPressed: d.searching ? null : _search),
-        ),
+        MfButton(label: Words.search, icon: 'search', primary: true, onPressed: d.searching ? null : _search),
       ]);
 
   Widget _number(MfColors c, String label, int value, ValueChanged<int> changed) => Column(
@@ -250,7 +271,7 @@ class _FilePageState extends State<FilePage> {
         children: [
           Text(label, style: TextStyle(color: c.muted, fontSize: 12)),
           const SizedBox(height: 4),
-          MfStepper(value: value, minimum: 0, maximum: 9999, onChanged: changed),
+          MfStepper(value: value, minimum: 0, maximum: 9999, label: label, onChanged: changed),
         ],
       );
 
@@ -277,9 +298,10 @@ class _FilePageState extends State<FilePage> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Padding(padding: const EdgeInsets.fromLTRB(6, 6, 0, 6), child: Poster(url: str(result['poster']), width: 46)),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+                    padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text([str(result['title']), if (str(result['year']).isNotEmpty) str(result['year'])].join(' · '),
                           style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w600)),
@@ -310,22 +332,23 @@ class _FilePageState extends State<FilePage> {
 
   // What applying will change.
 
-  Widget _changes(MfColors c, FileDetails d) => MfCard(
+  Widget _changes(MfColors c, FileDetails d) => MfFoldCard(
         title: Words.changesSection,
-        description: d.summary.isEmpty ? null : d.summary,
+        summary: d.problem.isNotEmpty ? d.problem : d.summary,
+        open: _open.contains('changes'),
+        onToggle: () => _toggle('changes'),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (d.problem.isNotEmpty) MfBanner(level: 'red', title: d.problem),
-          if (d.target.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: Muted(d.target, size: 11.5)),
+          if (d.problem.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: MfBanner(level: 'red', title: d.problem)),
           for (final step in d.steps)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
+              padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Padding(
                   padding: const EdgeInsets.only(top: 5),
                   child: MfStatusDot(level: str(step['level']).isEmpty ? 'info' : str(step['level']), size: 7),
                 ),
                 const SizedBox(width: 10),
-                Expanded(child: Text(str(step['text']), style: TextStyle(color: c.text, fontSize: 13))),
+                Expanded(child: Text(str(step['text']), style: TextStyle(color: c.text, fontSize: 13, height: 1.3))),
               ]),
             ),
         ]),
@@ -333,8 +356,11 @@ class _FilePageState extends State<FilePage> {
 
   // The new name.
 
-  Widget _nameCard(MfColors c, FileDetails d) => MfCard(
+  Widget _nameCard(MfColors c, FileDetails d) => MfFoldCard(
         title: Words.nameSection,
+        summary: d.newName,
+        open: _open.contains('name'),
+        onToggle: () => _toggle('name'),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           TextField(
             controller: _name,
@@ -343,11 +369,9 @@ class _FilePageState extends State<FilePage> {
             autocorrect: false,
             onSubmitted: (_) => _rename(d),
           ),
+          if (d.target.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Muted(d.target, size: 11.5)),
           const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: MfButton(label: Words.saveName, icon: 'rename', onPressed: d.editable ? () => _rename(d) : null),
-          ),
+          MfButton(label: Words.saveName, icon: 'rename', onPressed: d.editable ? () => _rename(d) : null),
         ]),
       );
 
@@ -360,26 +384,74 @@ class _FilePageState extends State<FilePage> {
 
   // Metadata.
 
-  Widget _metadata(MfColors c, FileDetails d) => MfCard(
-        title: Words.metadataSection,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (final field in d.fields)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Expanded(child: Text(str(field['label']), style: TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w600))),
-                  Muted(flag(field['locked']) ? Words.locked : flag(field['changed']) ? Words.willWrite : Words.unchanged, size: 11),
-                ]),
-                const SizedBox(height: 2),
-                Text(str(field['value']).isNotEmpty ? str(field['value']) : str(field['existing']),
-                    maxLines: str(field['key']) == 'description' ? 6 : 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: c.text, fontSize: 13)),
-              ]),
+  /// The fields as a two-column table: only those that change until Show every field, with what the file has now
+  /// under a value that replaces it. Long values show two lines until tapped.
+  Widget _metadata(MfColors c, FileDetails d) {
+    final changed = [for (final f in d.fields) if (flag(f['changed'])) f];
+    final shown = _allFields || changed.isEmpty ? d.fields : changed;
+    return MfFoldCard(
+      title: Words.metadataSection,
+      summary: Words.fieldChanges(changed.length, d.fields.length),
+      open: _open.contains('metadata'),
+      onToggle: () => _toggle('metadata'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final (i, field) in shown.indexed) ...[
+          if (i > 0) Divider(height: 1, color: c.line),
+          _fieldRow(c, field),
+        ],
+        if (changed.isNotEmpty && changed.length < d.fields.length)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => setState(() => _allFields = !_allFields),
+              child: Text(_allFields ? Words.showChanges : '${Words.showAllFields} (${d.fields.length})'),
             ),
+          ),
+      ]),
+    );
+  }
+
+  Widget _fieldRow(MfColors c, Map<String, dynamic> field) {
+    final key = str(field['key']);
+    final value = str(field['value']).isNotEmpty ? str(field['value']) : str(field['existing']);
+    final existing = str(field['existing']);
+    final changed = flag(field['changed']);
+    final locked = flag(field['locked']);
+    final open = _expandedFields.contains(key);
+    return InkWell(
+      onTap: () => setState(() => open ? _expandedFields.remove(key) : _expandedFields.add(key)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(
+            width: 104,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 10, top: 1),
+              child: Text(str(field['label']), style: TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w600)),
+            ),
+          ),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(value,
+                  maxLines: open ? null : 2,
+                  overflow: open ? null : TextOverflow.ellipsis,
+                  style: TextStyle(color: changed ? c.text : c.muted, fontSize: 13, height: 1.3)),
+              if (changed && existing.isNotEmpty && existing != value)
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Text('${Words.was}: $existing',
+                      maxLines: open ? null : 1,
+                      overflow: open ? null : TextOverflow.ellipsis,
+                      style: TextStyle(color: c.muted, fontSize: 11.5)),
+                ),
+            ]),
+          ),
+          if (changed) Padding(padding: const EdgeInsets.only(left: 8, top: 5), child: MfStatusDot(level: 'accent', size: 7)),
+          if (locked) Padding(padding: const EdgeInsets.only(left: 8), child: Muted(Words.keptShort, size: 11)),
         ]),
-      );
+      ),
+    );
+  }
 
   // Artwork.
 
@@ -392,54 +464,72 @@ class _FilePageState extends State<FilePage> {
       if (flag(art['hasExisting'])) ('keep', Words.artworkOwn),
       ('remove', Words.artworkNone),
     ];
+    final chosen = flag(art['locked']) ? 'keep' : str(art['choice']);
+    final chosenLabel = choices.firstWhere((choice) => choice.$1 == chosen, orElse: () => ('', '')).$2;
     final options = d.artworkChoices;
     final error = str(d.artworkOptions['error']);
-    return MfCard(
+    // Episode stills are wide and posters tall: the options share the shape of the first one.
+    final first = options.isEmpty ? null : options.first;
+    final ratio = first != null && whole(first['width']) > 0 && whole(first['height']) > 0
+        ? whole(first['width']) / whole(first['height'])
+        : (d.kind == 'tv' ? 16 / 9 : 2 / 3);
+    return MfFoldCard(
       title: Words.artworkSection,
-      description: str(art['source']).isEmpty ? null : str(art['source']),
+      summary: [chosenLabel, str(art['source'])].where((part) => part.isNotEmpty).join(' · '),
+      open: _open.contains('artwork'),
+      onToggle: () => _toggle('artwork'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-            width: 104,
-            height: 156,
-            decoration: BoxDecoration(color: c.sunken, borderRadius: BorderRadius.circular(MfRadius.control), border: Border.all(color: c.border)),
-            clipBehavior: Clip.antiAlias,
-            child: image.startsWith('data:image/')
-                ? Image.memory(base64Decode(image.substring(image.indexOf(',') + 1)), fit: BoxFit.cover, gaplessPlayback: true)
-                : Center(child: MfIcon('image', color: c.muted, size: 28)),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              for (final (choice, label) in choices)
-                _Option(
-                  label: label,
-                  chosen: (flag(art['locked']) ? 'keep' : str(art['choice'])) == choice,
-                  onTap: d.editable ? () => _do('file_artwork', {'choice': choice}) : null,
+        // The image at its own shape: wide stills across the card, posters up to the height given.
+        Center(
+          child: image.startsWith('data:image/')
+              ? ClipRRect(
+                  borderRadius: BorderRadius.circular(MfRadius.control),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 240),
+                    child: Image.memory(base64Decode(image.substring(image.indexOf(',') + 1)), fit: BoxFit.contain, gaplessPlayback: true),
+                  ),
+                )
+              : Container(
+                  width: double.infinity,
+                  height: 120,
+                  decoration: BoxDecoration(color: c.sunken, borderRadius: BorderRadius.circular(MfRadius.control), border: Border.all(color: c.border)),
+                  child: Center(child: MfIcon('image', color: c.muted, size: 28)),
                 ),
-            ]),
-          ),
-        ]),
+        ),
         const SizedBox(height: 10),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: MfButton(
+        for (final (choice, label) in choices)
+          _Option(label: label, chosen: chosen == choice, onTap: d.editable ? () => _do('file_artwork', {'choice': choice}) : null),
+        const SizedBox(height: 8),
+        ActionGrid(others: [
+          MfButton(
             label: Words.otherArtwork,
             icon: 'image',
+            dense: true,
             onPressed: d.editable && d.matched && !d.loadingArtwork ? () => _do('file_artwork_options') : null,
           ),
-        ),
+          if (d.canGrabFrame)
+            MfButton(
+              label: Words.grabFrame,
+              icon: 'camera',
+              tip: Words.grabFrameTip,
+              dense: true,
+              onPressed: d.editable && !d.grabbingFrame && !flag(art['locked']) ? () => _grabFrame(d) : null,
+            ),
+        ]),
+        if (d.grabbingFrame) ...[const SizedBox(height: 10), Muted(Words.takingFrame), const SizedBox(height: 6), const LinearProgressIndicator(minHeight: 3)],
+        if (!d.grabbingFrame && str(d.frame['error']).isNotEmpty)
+          Padding(padding: const EdgeInsets.only(top: 10), child: MfBanner(level: 'orange', title: str(d.frame['error']))),
         if (d.loadingArtwork) const Padding(padding: EdgeInsets.only(top: 10), child: LinearProgressIndicator(minHeight: 3)),
         if (!d.loadingArtwork && error.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: MfBanner(level: 'orange', title: error)),
         if (options.isNotEmpty) ...[
           const SizedBox(height: 10),
           GridView.count(
-            crossAxisCount: 3,
+            crossAxisCount: ratio > 1 ? 2 : 3,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 8,
             crossAxisSpacing: 8,
-            childAspectRatio: 2 / 3,
+            childAspectRatio: ratio,
             children: [
               for (final option in options)
                 Semantics(
@@ -465,10 +555,23 @@ class _FilePageState extends State<FilePage> {
     );
   }
 
+  Future<void> _grabFrame(FileDetails d) async {
+    final used = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChangeNotifierProvider.value(value: _connection, child: FramePage(itemId: widget.itemId, name: d.name)),
+      ),
+    );
+    if (used == true) await _load();
+  }
+
   // Subtitles.
 
-  Widget _subtitles(MfColors c, FileDetails d) => MfCard(
+  Widget _subtitles(MfColors c, FileDetails d) => MfFoldCard(
         title: Words.subtitlesSection,
+        summary: Words.subtitleCount(d.subtitles.length),
+        open: _open.contains('subtitles'),
+        onToggle: () => _toggle('subtitles'),
         child: d.subtitles.isEmpty
             ? Muted(Words.noSubtitles)
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

@@ -52,7 +52,7 @@ class HomePage extends StatelessWidget {
                     action: MfButton(label: Words.add, icon: 'add', primary: true, onPressed: () => _add(context)),
                   )
                 : RemoteView(
-                    key: ValueKey('${selected.id}|${selected.address}|${selected.port}|${selected.code}'),
+                    key: ValueKey('${selected.id}|${selected.address}|${selected.lanAddress}|${selected.port}|${selected.code}'),
                     computer: selected,
                     connection: connectionFor?.call(selected),
                   ),

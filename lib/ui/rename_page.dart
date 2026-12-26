@@ -206,13 +206,17 @@ class RenamePageState extends State<RenamePage> {
                   MfButton(label: Words.insertOriginal, icon: 'file', onPressed: () => _insert('<Original>')),
                 ]),
                 const SizedBox(height: 12),
-                Wrap(spacing: 16, runSpacing: 10, children: [
-                  _number(c, Words.start, _start, 0, 99999, (v) => setState(() => _start = v)),
-                  _number(c, Words.digits, _digits, 1, 6, (v) => setState(() => _digits = v)),
-                  _number(c, Words.step, _step, 1, 1000, (v) {
-                    setState(() => _step = v);
-                    _later();
-                  }),
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(child: _number(c, Words.start, _start, 0, 99999, (v) => setState(() => _start = v))),
+                  const SizedBox(width: 8),
+                  Expanded(child: _number(c, Words.digits, _digits, 1, 6, (v) => setState(() => _digits = v))),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _number(c, Words.step, _step, 1, 1000, (v) {
+                      setState(() => _step = v);
+                      _later();
+                    }),
+                  ),
                 ]),
                 const SizedBox(height: 10),
                 Row(children: [
@@ -256,11 +260,11 @@ class RenamePageState extends State<RenamePage> {
   }
 
   Widget _number(MfColors c, String label, int value, int minimum, int maximum, ValueChanged<int> changed) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(label, style: TextStyle(color: c.muted, fontSize: 12)),
-          const SizedBox(height: 4),
-          MfStepper(value: value, minimum: minimum, maximum: maximum, onChanged: changed),
+          Text(label, style: TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 5),
+          MfStepper(value: value, minimum: minimum, maximum: maximum, label: label, expand: true, onChanged: changed),
         ],
       );
 

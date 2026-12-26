@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../state/theme_settings.dart';
 import '../theme/mf_colors.dart';
 import '../theme/mf_icon.dart';
+import '../theme/mf_theme.dart';
 import '../theme/widgets.dart';
 import 'words.dart';
 
@@ -84,6 +87,41 @@ class ButtonRow extends StatelessWidget {
       }
       return MfButtonLabels(mode: labels.mode, roomy: width <= constraints.maxWidth, child: row);
     });
+  }
+}
+
+/// A tab's buttons laid out on the phone's width: the main button across the whole width, and the rest sharing the
+/// line below in equal widths, three to a line at most (two and two for four), so the rows always line up.
+class ActionGrid extends StatelessWidget {
+  const ActionGrid({super.key, this.main, this.others = const []});
+  final Widget? main;
+  final List<Widget> others;
+  static const spacing = 8.0;
+
+  static List<int> rows(int count) => switch (count) {
+        0 => const [],
+        4 => const [2, 2],
+        _ => [for (var left = count; left > 0; left -= 3) left >= 3 ? 3 : left],
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = <Widget>[];
+    if (main != null) lines.add(SizedBox(width: double.infinity, child: main));
+    var at = 0;
+    for (final count in rows(others.length)) {
+      final row = others.sublist(at, at + count);
+      at += count;
+      lines.add(Row(children: [
+        for (final (i, button) in row.indexed) ...[
+          if (i > 0) const SizedBox(width: spacing),
+          Expanded(child: SizedBox(width: double.infinity, child: button)),
+        ],
+      ]));
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final (i, line) in lines.indexed) ...[if (i > 0) const SizedBox(height: spacing), line],
+    ]);
   }
 }
 
@@ -190,6 +228,99 @@ class DropdownField extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A bar pinned under a list for what to do with the chosen rows, as photo and file apps show while items are
+/// selected: each button an icon over a short label, sharing the width.
+class SelectionBar extends StatelessWidget {
+  const SelectionBar({super.key, required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mf;
+    return Container(
+      decoration: BoxDecoration(color: c.panel, border: Border(top: BorderSide(color: c.border))),
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+      child: SafeArea(
+        top: false,
+        child: Row(children: [for (final child in children) Expanded(child: child)]),
+      ),
+    );
+  }
+}
+
+/// One of a [SelectionBar]'s buttons; [primary] fills it with the accent.
+class BarButton extends StatelessWidget {
+  const BarButton({super.key, required this.label, required this.icon, this.onPressed, this.primary = false, this.menu = false});
+  final String label;
+  final String icon;
+  final VoidCallback? onPressed;
+  final bool primary;
+  final bool menu;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mf;
+    final ink = primary ? c.accentText : c.text;
+    return Semantics(
+      button: true,
+      enabled: onPressed != null,
+      label: label,
+      excludeSemantics: true,
+      child: Opacity(
+        opacity: onPressed == null ? 0.48 : 1,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: Material(
+            color: primary ? c.accent : Colors.transparent,
+            borderRadius: BorderRadius.circular(MfRadius.control),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onPressed,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  MfIcon(icon, color: ink, size: 20),
+                  const SizedBox(height: 4),
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: ink, fontSize: 12, fontWeight: FontWeight.w600))),
+                    if (menu) ...[const SizedBox(width: 4), MfCaret(color: ink)],
+                  ]),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A show's or movie's poster from its public image address, at poster shape; a plain tile until it loads or when
+/// there is none.
+class Poster extends StatelessWidget {
+  const Poster({super.key, required this.url, this.width = 92});
+  final String url;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mf;
+    final blank = Center(child: MfIcon('video', color: c.muted, size: width / 3.2));
+    return Container(
+      width: width,
+      height: width * 1.5,
+      decoration: BoxDecoration(color: c.sunken, borderRadius: BorderRadius.circular(width < 60 ? 5 : MfRadius.control), border: Border.all(color: c.border)),
+      clipBehavior: Clip.antiAlias,
+      child: url.isEmpty
+          ? blank
+          : url.startsWith('data:image/')
+              ? Image.memory(base64Decode(url.substring(url.indexOf(',') + 1)), fit: BoxFit.cover, gaplessPlayback: true)
+              : Image.network(url, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, _, _) => blank),
     );
   }
 }

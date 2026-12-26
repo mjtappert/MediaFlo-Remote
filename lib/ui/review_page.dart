@@ -140,31 +140,44 @@ class _ReviewPageState extends State<ReviewPage> {
     final now = flag(row['matched']) ? [if (str(row['source']).isNotEmpty) str(row['source']), '${Words.score} ${whole(row['score'])}'].join(' · ') : '';
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(str(row['name']), style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w600)),
-        Muted(flag(row['running']) ? Words.searching : str(row['error']).isNotEmpty ? str(row['error']) : now, size: 11.5),
-        const SizedBox(height: 6),
-        if (results.isNotEmpty)
-          DropdownField(
-            icon: 'wand',
-            value: current == null ? Words.skip : _label(current),
-            detail: current == null ? '' : str(current['overview']),
-            onTap: (field) async {
-              final picked = await showMenuBelow<int>(field, [
-                PopupMenuItem(value: -1, child: Text(Words.skip, style: TextStyle(color: c.text, fontSize: 14))),
-                for (final result in results)
-                  PopupMenuItem(
-                    value: whole(result['index']),
-                    height: 52,
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                      Text(_label(result), style: TextStyle(color: c.text, fontSize: 13.5, fontWeight: FontWeight.w600)),
-                      if (str(result['overview']).isNotEmpty) Muted(str(result['overview']), size: 11.5, maxLines: 1),
-                    ]),
-                  ),
-              ]);
-              if (picked != null) setState(() => _chosen[id] = picked);
-            },
-          ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        // The poster of the result chosen, as Review matches shows on the desktop.
+        Poster(url: current == null ? '' : str(current['poster']), width: 56),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(str(row['name']), style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w600)),
+            Muted(flag(row['running']) ? Words.searching : str(row['error']).isNotEmpty ? str(row['error']) : now, size: 11.5),
+            const SizedBox(height: 6),
+            if (results.isNotEmpty)
+              DropdownField(
+                icon: 'wand',
+                value: current == null ? Words.skip : _label(current),
+                detail: current == null ? '' : str(current['overview']),
+                onTap: (field) async {
+                  final picked = await showMenuBelow<int>(field, [
+                    PopupMenuItem(value: -1, child: Text(Words.skip, style: TextStyle(color: c.text, fontSize: 14))),
+                    for (final result in results)
+                      PopupMenuItem(
+                        value: whole(result['index']),
+                        height: 64,
+                        child: Row(children: [
+                          Poster(url: str(result['poster']), width: 34),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                              Text(_label(result), style: TextStyle(color: c.text, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                              if (str(result['overview']).isNotEmpty) Muted(str(result['overview']), size: 11.5, maxLines: 1),
+                            ]),
+                          ),
+                        ]),
+                      ),
+                  ], minWidth: 300);
+                  if (picked != null) setState(() => _chosen[id] = picked);
+                },
+              ),
+          ]),
+        ),
       ]),
     );
   }

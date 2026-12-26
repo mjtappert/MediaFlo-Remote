@@ -33,7 +33,7 @@ class _FilesTabState extends State<FilesTab> {
     final allChosen = items.isNotEmpty && items.every((i) => _chosen.contains(i.id) || i.locked);
     final usable = chosen.isNotEmpty && !state.busy;
 
-    return RefreshIndicator(
+    final list = RefreshIndicator(
       onRefresh: connection.refresh,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -49,23 +49,9 @@ class _FilesTabState extends State<FilesTab> {
                   if (on) _chosen.addAll([for (final i in items) if (!i.locked) i.id]);
                 }),
               ),
-              Expanded(child: Muted(chosen.isNotEmpty ? Words.selected(chosen.length) : Words.fileCount(items.length), maxLines: 1)),
+              Expanded(child: Muted(chosen.isNotEmpty ? Words.selected(chosen.length) : Words.chooseFiles(items.length), maxLines: 2)),
             ]),
             const SizedBox(height: 4),
-            ButtonRow(children: [
-              Builder(
-                builder: (button) => MfButton(
-                  label: Words.matchMenu,
-                  icon: 'wand',
-                  tip: Words.reviewMatchesTip,
-                  opensMenu: true,
-                  onPressed: usable ? () => _matchMenu(button, connection, chosen) : null,
-                ),
-              ),
-              MfButton(label: Words.batchRename, icon: 'rename', tip: Words.batchRenameTip, onPressed: usable ? () => _rename(connection, chosen, items) : null),
-              MfButton(label: Words.remove, icon: 'remove', tip: Words.removeTip, onPressed: usable ? () => _remove(connection, chosen) : null),
-              MfButton(label: Words.apply, icon: 'check', tip: Words.applyTip, primary: true, onPressed: usable ? () => _apply(connection, chosen) : null),
-            ]),
             const SizedBox(height: 10),
           ],
           MfListPanel(
@@ -89,6 +75,24 @@ class _FilesTabState extends State<FilesTab> {
         ],
       ),
     );
+    // What to do with the chosen files sits in a bar under the list while any are chosen.
+    return Column(children: [
+      Expanded(child: list),
+      if (chosen.isNotEmpty)
+        SelectionBar(children: [
+          Builder(
+            builder: (button) => BarButton(
+              label: Words.matchMenu,
+              icon: 'wand',
+              menu: true,
+              onPressed: usable ? () => _matchMenu(button, connection, chosen) : null,
+            ),
+          ),
+          BarButton(label: Words.renameShort, icon: 'rename', onPressed: usable ? () => _rename(connection, chosen, items) : null),
+          BarButton(label: Words.removeShort, icon: 'remove', onPressed: usable ? () => _remove(connection, chosen) : null),
+          BarButton(label: Words.apply, icon: 'check', primary: true, onPressed: usable ? () => _apply(connection, chosen) : null),
+        ]),
+    ]);
   }
 
   /// Match ▾: review the matches first, or take the top result for each, as Match all does.

@@ -121,7 +121,7 @@ class _PluginsTabState extends State<PluginsTab> {
     final itemActions = panel.actions.any((a) => a.items);
     final allChosen = panel.items.isNotEmpty && panel.items.every((i) => _chosen.contains(i.id));
     return [
-      if (bar.isNotEmpty) ButtonRow(children: [for (final entry in bar) _entry(context, connection, panel, entry)]),
+      if (bar.isNotEmpty) _grid(context, connection, panel, bar),
       for (final note in notes)
         Padding(
           padding: const EdgeInsets.only(top: 8),
@@ -190,6 +190,15 @@ class _PluginsTabState extends State<PluginsTab> {
     ];
   }
 
+  /// The plugin's main action across the width, and the rest in equal widths below it.
+  Widget _grid(BuildContext context, RemoteConnection connection, PluginPanel panel, List<ActionEntry> bar) {
+    final main = bar.indexWhere((entry) => !entry.menu && entry.first.primary);
+    return ActionGrid(
+      main: main < 0 ? null : _entry(context, connection, panel, bar[main]),
+      others: [for (final (i, entry) in bar.indexed) if (i != main) _entry(context, connection, panel, entry)],
+    );
+  }
+
   Widget _entry(BuildContext context, RemoteConnection connection, PluginPanel panel, ActionEntry entry) {
     if (!entry.menu) {
       final a = entry.first;
@@ -199,6 +208,7 @@ class _PluginsTabState extends State<PluginsTab> {
         tip: a.note.isEmpty ? null : a.note,
         primary: a.primary,
         danger: a.danger,
+        dense: true,
         onPressed: entry.enabled ? () => _run(context, connection, panel, a) : null,
       );
     }
@@ -305,7 +315,8 @@ class _ActionMenu extends StatelessWidget {
         opacity: entry.enabled ? 1 : 0.48,
         child: Container(
           constraints: const BoxConstraints(minHeight: 40, minWidth: 72),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          alignment: Alignment.center,
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(MfRadius.control), border: Border.all(color: c.border)),
           child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
             Text(entry.label, style: TextStyle(color: c.text, fontSize: 14, fontWeight: FontWeight.w600)),
@@ -478,6 +489,7 @@ class _SettingRowState extends State<_SettingRow> {
             minimum: s.minimum,
             maximum: s.maximum,
             suffix: s.suffix,
+            label: s.label,
             onChanged: s.enabled ? (v) => widget.onChanged(v) : null,
           ),
         ]),

@@ -155,6 +155,10 @@ class Words {
   static const takingFrame = 'Taking the full-quality frame…';
   static const noPoster = 'No poster';
   static const viaLocal = 'local network';
+  static const replaceTitle = 'Replace files?';
+  static const replace = 'Replace';
+  static const nothingApplied = 'Nothing was applied.';
+  static String andMore(int n) => 'and $n more';
   static const viaTailscale = 'Tailscale';
   static const position = 'Moment in the video';
   static const placesTip = 'Go to the home folder, a watched folder, or a drive there';

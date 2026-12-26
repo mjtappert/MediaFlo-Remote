@@ -181,11 +181,8 @@ class _FilePageState extends State<FilePage> {
   }
 
   Future<void> _apply(FileDetails d) async {
-    final name = _connection.state?.name ?? '';
-    if (await confirm(context, Words.applyAsk(1, name), title: Words.applyTitle(name), ok: Words.apply)) {
-      await _connection.perform('apply', {'items': [widget.itemId]});
-      await _load();
-    }
+    await applyFiles(context, _connection, [widget.itemId]);
+    await _load();
   }
 
   // The match, and searching again.

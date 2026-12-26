@@ -137,11 +137,7 @@ class _FilesTabState extends State<FilesTab> {
   }
 
   Future<void> _apply(RemoteConnection connection, List<String> ids) async {
-    final name = connection.state!.name;
-    if (await confirm(context, Words.applyAsk(ids.length, name), title: Words.applyTitle(name), ok: Words.apply)) {
-      setState(_chosen.clear);
-      await connection.perform('apply', {'items': ids});
-    }
+    if (await applyFiles(context, connection, ids) && mounted) setState(_chosen.clear);
   }
 
   Future<void> _remove(RemoteConnection connection, List<String> ids) async {

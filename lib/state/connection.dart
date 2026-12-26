@@ -109,6 +109,12 @@ class RemoteConnection extends ChangeNotifier {
     return result;
   }
 
+  /// Shows [message] as the notice, as an action's answer would be.
+  void tell(bool ok, String message) {
+    _notice = message.isEmpty ? null : Notice(ok, message);
+    if (!_disposed) notifyListeners();
+  }
+
   void dismissNotice() {
     if (_notice == null) return;
     _notice = null;

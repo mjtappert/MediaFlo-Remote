@@ -17,10 +17,14 @@ import 'package:mediaflo_remote/data/storage.dart';
 import 'package:mediaflo_remote/state/connection.dart';
 import 'package:mediaflo_remote/state/theme_settings.dart';
 import 'package:mediaflo_remote/ui/common.dart';
+import 'package:mediaflo_remote/theme/widgets.dart';
 
 import 'support/sample.dart';
 
 final _frame = GlobalKey();
+
+/// The apply requests the screens sent, for the tests that follow one through.
+final applied = <Map>[];
 
 http.Response _json(Object data) =>
     http.Response.bytes(utf8.encode(jsonEncode(data)), 200, headers: {'content-type': 'application/json; charset=utf-8'});
@@ -92,6 +96,11 @@ Future<void> _app(WidgetTester tester, ThemeMode mode,
           if (action == 'file_details') return _json(sampleFileDetails);
           if (action == 'files_review') return _json(sampleReview);
           if (action == 'file_frame') return _json(sampleFrame);
+          if (action == 'apply') {
+            final body = jsonDecode(r.body) as Map;
+            applied.add(body);
+            if (body['replace'] != true) return _json(sampleApplyConfirm);
+          }
           if (action == 'batch_rename_preview') return _json(sampleRenamePreview(Map<String, Object?>.from(jsonDecode(r.body) as Map)));
           if (action != null) return _json({'ok': true, 'message': ''});
           return _json(sampleStateRich);
@@ -121,6 +130,23 @@ void main() {
       await tester.pump();
       await tester.tap(find.byType(Checkbox).at(2));
       await _save(tester, '2-files-$suffix');
+    });
+
+    testWidgets('apply asks before replacing $suffix', (tester) async {
+      applied.clear();
+      await _app(tester, mode);
+      await tester.tap(find.textContaining('File list'));
+      await _settle(tester);
+      await tester.tap(find.byType(Checkbox).at(1));
+      await tester.pump();
+      await tester.tap(find.text('Apply').last);
+      await _settle(tester);
+      await tester.tap(find.widgetWithText(MfButton, 'Apply').last);
+      await _settle(tester);
+      await _save(tester, '2-files-replace-$suffix');
+      await tester.tap(find.widgetWithText(MfButton, 'Replace'));
+      await _settle(tester);
+      expect([for (final a in applied) a['replace']], [null, true]);
     });
 
     testWidgets('file list icons only $suffix', (tester) async {

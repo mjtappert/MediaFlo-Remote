@@ -289,3 +289,17 @@ final sampleFrame = {
   'message': '',
   'frame': {'duration': 2652.4, 'seconds': 1274, 'preview': sampleStill, 'running': false, 'error': ''},
 };
+
+/// What apply answers when a file would replace one already there (MediaFlo 1.18.2 and later).
+final sampleApplyConfirm = {
+  'ok': false,
+  'message': 'Apply 1 file on Media server? It replaces what is already there:\nFirefly.S01E02.mkv replaces Firefly - S01E02 - The Train Job.mkv',
+  'confirm': {
+    'title': 'Replace files?',
+    'files': ['Firefly.S01E02.mkv replaces Firefly - S01E02 - The Train Job.mkv'],
+    'count': 1,
+    'trash': true,
+    'left': [],
+    'note': 'Replaced files go to the trash there.',
+  },
+};

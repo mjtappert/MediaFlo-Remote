@@ -73,6 +73,8 @@ class Words {
   static const emptyFolder = 'Nothing to choose here';
   static const moreFiles = 'Only the first 2000 are listed.';
   static const loading = 'Loading…';
+  static const browse = 'Browse…';
+  static const browseTip = 'Choose the folder from the ones the plugin can see there';
   static const pauseAutomation = 'Pause automation';
   static const resumeAutomation = 'Resume automation';
 

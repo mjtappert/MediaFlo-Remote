@@ -123,7 +123,20 @@ final sampleStateRich = () {
       },
       {
         'id': 'courier', 'name': 'Courier', 'icon': 'server', 'color': '#7e47d8', 'open': true, 'remote': true,
-        'activity': ['/plugins/courier', 'courier'], 'summary': '2 uploads waiting', 'items': [], 'settings': [], 'actions': [],
+        'activity': ['/plugins/courier', 'courier'], 'summary': 'No transfers · Home', 'items': [],
+        'settings': [
+          {'key': 'connection', 'type': 'choice', 'label': 'Connection', 'note': 'The server that files sent from here go to',
+           'enabled': true, 'value': 'p1', 'options': [{'value': 'p1', 'label': 'Home'}, {'value': 'p2', 'label': 'Office'}]},
+          {'key': 'folder', 'type': 'folder', 'label': 'Upload folder', 'note': '', 'enabled': true, 'value': '/srv/media',
+           'placeholder': 'The home folder', 'browse': true,
+           'listing': {'path': '/srv/media', 'parent': '/srv', 'more': false, 'loading': false, 'problem': '',
+                       'folders': [{'name': 'Movies', 'path': '/srv/media/Movies'}, {'name': 'Music', 'path': '/srv/media/Music'},
+                                   {'name': 'TV', 'path': '/srv/media/TV'}]}},
+        ],
+        'actions': [
+          {'key': 'send', 'label': 'Send files', 'icon': '', 'note': 'Upload files from this computer to the upload folder', 'enabled': true,
+           'primary': true, 'danger': false, 'confirm': '', 'pick': 'files', 'extensions': [], 'items': false},
+        ],
       },
       {
         'id': 'tme', 'name': 'TME', 'icon': 'plugin-tme', 'color': '#1fb85a', 'open': true, 'remote': true,

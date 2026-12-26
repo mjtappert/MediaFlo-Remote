@@ -1,0 +1,442 @@
+// Typed views of what MediaFlo's remote API sends (mediaflo/ui_remote.py, mediaflo/remote.py). The server's JSON is
+// read leniently: a missing or oddly typed field gets a default, so a newer MediaFlo adding fields never breaks the app.
+
+String _str(Object? v) => v == null ? '' : v.toString();
+bool _bool(Object? v) => v == true;
+num? _num(Object? v) => v is num ? v : null;
+Map<String, dynamic> _map(Object? v) => v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
+List<T> _list<T>(Object? v, T Function(Map<String, dynamic>) make) =>
+    v is List ? [for (final e in v) if (e is Map) make(Map<String, dynamic>.from(e))] : <T>[];
+
+class RemoteState {
+  RemoteState({
+    required this.api,
+    required this.name,
+    required this.version,
+    required this.platform,
+    required this.busy,
+    required this.writing,
+    required this.message,
+    required this.automation,
+    required this.looks,
+    required this.items,
+    required this.plugins,
+    required this.panels,
+    required this.places,
+  });
+
+  final int api;
+  final String name;
+  final String version;
+  final String platform;
+  final bool busy;
+  final bool writing;
+  final String message;
+  final AutomationInfo automation;
+  final List<Look> looks;
+  final List<FileItem> items;
+  final List<PluginActivity> plugins;
+  final List<PluginPanel> panels;
+  final List<Place> places;
+
+  factory RemoteState.fromJson(Map<String, dynamic> j) => RemoteState(
+        api: (_num(j['api']) ?? 0).toInt(),
+        name: _str(j['name']),
+        version: _str(j['version']),
+        platform: _str(j['platform']),
+        busy: _bool(j['busy']),
+        writing: _bool(j['writing']),
+        message: _str(j['message']),
+        automation: AutomationInfo.fromJson(_map(j['automation'])),
+        looks: _list(j['looks'], Look.fromJson),
+        items: _list(j['items'], FileItem.fromJson),
+        plugins: _list(j['plugins'], PluginActivity.fromJson),
+        panels: _list(j['panels'], PluginPanel.fromJson),
+        places: _list(j['places'], Place.fromJson),
+      );
+}
+
+class AutomationInfo {
+  AutomationInfo({
+    required this.level,
+    required this.headline,
+    required this.details,
+    required this.enabled,
+    required this.paused,
+    required this.canRun,
+    required this.canPause,
+  });
+
+  final String level;
+  final String headline;
+  final String details;
+  final bool enabled;
+  final bool paused;
+  final bool canRun;
+  final bool canPause;
+
+  factory AutomationInfo.fromJson(Map<String, dynamic> j) => AutomationInfo(
+        level: _str(j['level']),
+        headline: _str(j['headline']),
+        details: _str(j['details']),
+        enabled: _bool(j['enabled']),
+        paused: _bool(j['paused']),
+        canRun: _bool(j['canRun']),
+        canPause: _bool(j['canPause']),
+      );
+}
+
+class Look {
+  Look({required this.key, required this.time, required this.summary, required this.level, required this.running, required this.files});
+
+  final String key;
+  final String time;
+  final String summary;
+  final String level;
+  final bool running;
+  final List<LookFile> files;
+
+  factory Look.fromJson(Map<String, dynamic> j) => Look(
+        key: _str(j['key']),
+        time: _str(j['time']),
+        summary: _str(j['summary']),
+        level: _str(j['level']),
+        running: _bool(j['running']),
+        files: _list(j['files'], LookFile.fromJson),
+      );
+}
+
+class LookFile {
+  LookFile({required this.path, required this.name, required this.level, required this.status, required this.why, required this.canTryNow});
+
+  final String path;
+  final String name;
+  final String level;
+  final String status;
+  final String why;
+  final bool canTryNow;
+
+  factory LookFile.fromJson(Map<String, dynamic> j) => LookFile(
+        path: _str(j['path']),
+        name: _str(j['name']),
+        level: _str(j['level']),
+        status: _str(j['status']),
+        why: _str(j['why']),
+        canTryNow: _bool(j['canTryNow']),
+      );
+}
+
+class FileItem {
+  FileItem({
+    required this.id,
+    required this.name,
+    required this.newName,
+    required this.level,
+    required this.state,
+    required this.status,
+    required this.group,
+    required this.matched,
+    required this.score,
+    required this.locked,
+  });
+
+  final String id;
+  final String name;
+  final String newName;
+  final String level;
+  final String state;
+  final String status;
+  final String group;
+  final bool matched;
+  final int score;
+  final bool locked;
+
+  factory FileItem.fromJson(Map<String, dynamic> j) => FileItem(
+        id: _str(j['id']),
+        name: _str(j['name']),
+        newName: _str(j['newName']),
+        level: _str(j['level']),
+        state: _str(j['state']),
+        status: _str(j['status']),
+        group: _str(j['group']),
+        matched: _bool(j['matched']),
+        score: (_num(j['score']) ?? 0).round(),
+        locked: _bool(j['locked']),
+      );
+}
+
+/// What a plugin is doing now, as MediaFlo's progress pill shows it.
+class PluginActivity {
+  PluginActivity({
+    required this.key,
+    required this.title,
+    required this.detail,
+    required this.busy,
+    required this.paused,
+    required this.status,
+    required this.file,
+    required this.value,
+    required this.canPause,
+    required this.canResume,
+    required this.canStop,
+  });
+
+  /// The plugin's folder; it names the plugin in pause, resume and stop requests.
+  final String key;
+  final String title;
+  final String detail;
+  final bool busy;
+  final bool paused;
+  final String status;
+  final String file;
+
+  /// Progress from 0 to 1, or null when the plugin gives none.
+  final double? value;
+  final bool canPause;
+  final bool canResume;
+  final bool canStop;
+
+  factory PluginActivity.fromJson(Map<String, dynamic> j) {
+    final v = _num(j['value']);
+    return PluginActivity(
+      key: _str(j['key']),
+      title: _str(j['title']),
+      detail: _str(j['detail']),
+      busy: _bool(j['busy']),
+      paused: _bool(j['paused']),
+      status: _str(j['status']),
+      file: _str(j['file']),
+      value: v?.toDouble().clamp(0.0, 1.0),
+      canPause: _bool(j['canPause']),
+      canResume: _bool(j['canResume']),
+      canStop: _bool(j['canStop']),
+    );
+  }
+}
+
+class Place {
+  Place({required this.name, required this.path});
+  final String name;
+  final String path;
+  factory Place.fromJson(Map<String, dynamic> j) => Place(name: _str(j['name']), path: _str(j['path']));
+}
+
+/// A plugin and what it lets other computers see and do (clean_panel in mediaflo/remote.py).
+class PluginPanel {
+  PluginPanel({
+    required this.id,
+    required this.name,
+    required this.icon,
+    required this.open,
+    required this.remote,
+    required this.activityKey,
+    required this.summary,
+    required this.items,
+    required this.settings,
+    required this.actions,
+  });
+
+  /// Names the plugin in start, action and setting requests.
+  final String id;
+  final String name;
+  final String icon;
+  final bool open;
+  final bool remote;
+
+  /// The key of the matching [PluginActivity], which is the plugin's folder.
+  final String activityKey;
+  final String summary;
+  final List<PanelItem> items;
+  final List<PanelSetting> settings;
+  final List<PanelAction> actions;
+
+  factory PluginPanel.fromJson(Map<String, dynamic> j) {
+    final activity = j['activity'];
+    return PluginPanel(
+      id: _str(j['id']),
+      name: _str(j['name']),
+      icon: _str(j['icon']),
+      open: _bool(j['open']),
+      remote: _bool(j['remote']),
+      activityKey: activity is List && activity.isNotEmpty ? _str(activity.first) : '',
+      summary: _str(j['summary']),
+      items: _list(j['items'], PanelItem.fromJson),
+      settings: _list(j['settings'], PanelSetting.fromJson),
+      actions: _list(j['actions'], PanelAction.fromJson),
+    );
+  }
+}
+
+class PanelItem {
+  PanelItem({required this.id, required this.title, required this.detail, required this.status, required this.level, required this.progress});
+
+  final String id;
+  final String title;
+  final String detail;
+  final String status;
+  final String level;
+
+  /// 0 to 1, or -1 when there is none.
+  final double progress;
+
+  factory PanelItem.fromJson(Map<String, dynamic> j) => PanelItem(
+        id: _str(j['id']),
+        title: _str(j['title']),
+        detail: _str(j['detail']),
+        status: _str(j['status']),
+        level: _str(j['level']),
+        progress: (_num(j['progress']) ?? -1).toDouble(),
+      );
+}
+
+enum SettingType { switchType, choice, number, text }
+
+class PanelOption {
+  PanelOption(this.value, this.label);
+  final String value;
+  final String label;
+}
+
+class PanelSetting {
+  PanelSetting({
+    required this.key,
+    required this.type,
+    required this.label,
+    required this.note,
+    required this.enabled,
+    required this.value,
+    required this.options,
+    required this.minimum,
+    required this.maximum,
+    required this.suffix,
+    required this.placeholder,
+  });
+
+  final String key;
+  final SettingType type;
+  final String label;
+  final String note;
+  final bool enabled;
+
+  /// A bool for switches, an int for numbers, a string otherwise.
+  final Object value;
+  final List<PanelOption> options;
+  final int minimum;
+  final int maximum;
+  final String suffix;
+  final String placeholder;
+
+  factory PanelSetting.fromJson(Map<String, dynamic> j) {
+    final type = switch (_str(j['type'])) {
+      'switch' => SettingType.switchType,
+      'choice' => SettingType.choice,
+      'number' => SettingType.number,
+      _ => SettingType.text,
+    };
+    final raw = j['value'];
+    return PanelSetting(
+      key: _str(j['key']),
+      type: type,
+      label: _str(j['label']),
+      note: _str(j['note']),
+      enabled: j['enabled'] != false,
+      value: switch (type) {
+        SettingType.switchType => raw == true,
+        SettingType.number => (_num(raw) ?? 0).toInt(),
+        _ => _str(raw),
+      },
+      options: _list(j['options'], (o) => PanelOption(_str(o['value']), _str(o['label']))),
+      minimum: (_num(j['minimum']) ?? 0).toInt(),
+      maximum: (_num(j['maximum']) ?? 999999).toInt(),
+      suffix: _str(j['suffix']),
+      placeholder: _str(j['placeholder']),
+    );
+  }
+}
+
+/// What a plugin action wants chosen first: nothing, files or a folder on the other computer.
+enum PickKind { none, files, folder }
+
+class PanelAction {
+  PanelAction({
+    required this.key,
+    required this.label,
+    required this.icon,
+    required this.note,
+    required this.enabled,
+    required this.primary,
+    required this.danger,
+    required this.confirm,
+    required this.pick,
+    required this.extensions,
+    required this.items,
+  });
+
+  final String key;
+  final String label;
+  final String icon;
+  final String note;
+  final bool enabled;
+  final bool primary;
+  final bool danger;
+  final String confirm;
+  final PickKind pick;
+  final List<String> extensions;
+
+  /// Whether the action works on the items chosen in the plugin's list.
+  final bool items;
+
+  factory PanelAction.fromJson(Map<String, dynamic> j) => PanelAction(
+        key: _str(j['key']),
+        label: _str(j['label']),
+        icon: _str(j['icon']),
+        note: _str(j['note']),
+        enabled: j['enabled'] != false,
+        primary: _bool(j['primary']),
+        danger: _bool(j['danger']),
+        confirm: _str(j['confirm']),
+        pick: switch (_str(j['pick'])) {
+          'files' => PickKind.files,
+          'folder' => PickKind.folder,
+          _ => PickKind.none,
+        },
+        extensions: [for (final e in (j['extensions'] is List ? j['extensions'] as List : const [])) _str(e)],
+        items: _bool(j['items']),
+      );
+
+  /// Actions whose labels start with the same word share a menu, such as "Rip ▾". The word before the first space.
+  String get group => label.contains(' ') ? label.substring(0, label.indexOf(' ')) : label;
+}
+
+class BrowseEntry {
+  BrowseEntry({required this.name, required this.path, this.size});
+  final String name;
+  final String path;
+  final int? size;
+}
+
+class Listing {
+  Listing({required this.path, required this.parent, required this.folders, required this.files, required this.more});
+
+  final String path;
+  final String parent;
+  final List<BrowseEntry> folders;
+  final List<BrowseEntry> files;
+  final bool more;
+
+  factory Listing.fromJson(Map<String, dynamic> j) => Listing(
+        path: _str(j['path']),
+        parent: _str(j['parent']),
+        folders: _list(j['folders'], (e) => BrowseEntry(name: _str(e['name']), path: _str(e['path']))),
+        files: _list(j['files'], (e) => BrowseEntry(name: _str(e['name']), path: _str(e['path']), size: _num(e['size'])?.toInt())),
+        more: _bool(j['more']),
+      );
+}
+
+/// What an action answered: whether it was done or started, and what to tell the user.
+class ActionResult {
+  ActionResult({required this.ok, required this.message, this.listing});
+  final bool ok;
+  final String message;
+  final Listing? listing;
+}

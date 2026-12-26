@@ -123,3 +123,70 @@ class CheckLabel extends StatelessWidget {
         ),
       );
 }
+
+/// A menu opened under the widget [context] belongs to, as wide as it, as the computer switcher opens.
+Future<T?> showMenuBelow<T>(BuildContext context, List<PopupMenuEntry<T>> items) {
+  final box = context.findRenderObject()! as RenderBox;
+  final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
+  final topLeft = box.localToGlobal(box.paintBounds.bottomLeft + const Offset(0, 6), ancestor: overlay);
+  final width = box.size.width;
+  return showMenu<T>(
+    context: context,
+    position: RelativeRect.fromLTRB(topLeft.dx, topLeft.dy, overlay.size.width - topLeft.dx - width, 0),
+    constraints: BoxConstraints.tightFor(width: width),
+    items: items,
+  );
+}
+
+/// A choice shown on one line, as a field with a chevron, that opens its options under it: used instead of a row of
+/// pills wherever the options can be many.
+class DropdownField extends StatelessWidget {
+  const DropdownField({super.key, required this.icon, required this.value, this.detail = '', required this.onTap, this.tip = ''});
+  final String icon;
+  final String value;
+  final String detail;
+  final String tip;
+
+  /// Given the field's own context, so a menu can open under it with [showMenuBelow].
+  final void Function(BuildContext fieldContext) onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mf;
+    return Builder(
+      builder: (fieldContext) => Semantics(
+        button: true,
+        label: detail.isEmpty ? value : '$value, $detail',
+        hint: tip,
+        excludeSemantics: true,
+        child: Material(
+          color: c.field,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: BorderSide(color: c.line)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => onTap(fieldContext),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+                child: Row(children: [
+                  MfIcon(icon, color: c.accent, size: 18),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                      Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: c.text, fontSize: 14, fontWeight: FontWeight.w600)),
+                      if (detail.isNotEmpty) Muted(detail, size: 11.5, maxLines: 1),
+                    ]),
+                  ),
+                  const SizedBox(width: 8),
+                  MfChevron(color: c.muted, size: 14),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -40,7 +40,20 @@ final sampleState = {
       ],
     },
   ],
-  'places': [{'name': 'Home', 'path': '/home/me'}, {'name': 'Rips', 'path': '/home/me/Rips'}, {'name': 'Downloads', 'path': '/home/me/Downloads'}],
+  'places': [
+    {'name': 'Home', 'path': r'C:\Users\Marc'},
+    {'name': 'Downloads', 'path': r'C:\Users\Marc\Downloads'},
+    {'name': 'Rips', 'path': r'D:\Rips'},
+    {'name': 'Incoming TV', 'path': r'D:\Media\Incoming\TV'},
+    {'name': 'Incoming Movies', 'path': r'D:\Media\Incoming\Movies'},
+    {'name': 'Kids', 'path': r'E:\Kids'},
+    {'name': 'Torrents', 'path': r'E:\Torrents\Complete'},
+    {'name': 'C:/', 'path': 'C:/'},
+    {'name': 'D:/', 'path': 'D:/'},
+    {'name': 'E:/', 'path': 'E:/'},
+    {'name': 'F:/', 'path': 'F:/'},
+    {'name': 'G:/', 'path': 'G:/'},
+  ],
 };
 
 

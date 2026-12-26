@@ -16,6 +16,7 @@ import 'package:mediaflo_remote/data/computer_store.dart';
 import 'package:mediaflo_remote/data/storage.dart';
 import 'package:mediaflo_remote/state/connection.dart';
 import 'package:mediaflo_remote/state/theme_settings.dart';
+import 'package:mediaflo_remote/ui/common.dart';
 
 import 'support/sample.dart';
 
@@ -148,6 +149,8 @@ void main() {
       await _settle(tester);
       await tester.tap(find.text('Add ISO files'));
       await _save(tester, '9-picker-$suffix');
+      await tester.tap(find.byType(DropdownField));
+      await _save(tester, '9b-places-$suffix');
     });
 
     testWidgets('add computer $suffix', (tester) async {

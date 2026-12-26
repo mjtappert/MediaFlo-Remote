@@ -7,7 +7,15 @@ import 'mf_theme.dart';
 
 /// A panel with a title, an optional description, and the controls inside it (plugin/Card.qml).
 class MfCard extends StatelessWidget {
-  const MfCard({super.key, this.title, this.description, required this.child, this.padding = 15, this.onTap, this.selected = false});
+  const MfCard({
+    super.key,
+    this.title,
+    this.description,
+    required this.child,
+    this.padding = 15,
+    this.onTap,
+    this.selected = false,
+  });
 
   final String? title;
   final String? description;
@@ -21,20 +29,26 @@ class MfCard extends StatelessWidget {
     final c = context.mf;
     final body = Padding(
       padding: EdgeInsets.all(padding),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (title != null)
-          Semantics(
-            header: true,
-            child: Text(title!, style: TextStyle(color: c.text, fontSize: 15, fontWeight: FontWeight.w600)),
-          ),
-        if (description != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(description!, style: TextStyle(color: c.muted, fontSize: 12)),
-          ),
-        if (title != null || description != null) const SizedBox(height: 11),
-        child,
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (title != null)
+            Semantics(
+              header: true,
+              child: Text(
+                title!,
+                style: TextStyle(color: c.text, fontSize: 15, fontWeight: FontWeight.w600),
+              ),
+            ),
+          if (description != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(description!, style: TextStyle(color: c.muted, fontSize: 12)),
+            ),
+          if (title != null || description != null) const SizedBox(height: 11),
+          child,
+        ],
+      ),
     );
     return Material(
       color: selected ? c.selected : c.panel,
@@ -106,25 +120,41 @@ class MfButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.mf;
     final enabled = onPressed != null;
-    final ink = primary ? c.accentText : danger ? MfColors.bad : c.text;
+    final ink = primary
+        ? c.accentText
+        : danger
+        ? MfColors.bad
+        : c.text;
     final labels = MfButtonLabels.of(context);
     // Only buttons with both an icon and a label drop the label, as on the desktop.
-    final labelHidden = label != null &&
+    final labelHidden =
+        label != null &&
         icon != null &&
         labels != null &&
         (labels.mode == ButtonLabels.icons || (labels.mode == ButtonLabels.adaptive && !labels.roomy));
     final shownLabel = labelHidden ? null : label;
     final iconOnly = shownLabel == null && icon != null;
     final tip = labelHidden ? label : this.tip;
-    final child = Row(mainAxisSize: MainAxisSize.min, children: [
-      if (icon != null) MfIcon(icon!, color: ink, size: compact ? 15 : 17),
-      if (icon != null && shownLabel != null) const SizedBox(width: 7),
-      if (shownLabel != null)
-        Flexible(
-          child: Text(shownLabel, overflow: TextOverflow.ellipsis, style: _textStyle.copyWith(color: ink, fontSize: compact ? 12.5 : 14)),
-        ),
-      if (opensMenu) Padding(padding: const EdgeInsets.only(left: 6), child: MfCaret(color: ink)),
-    ]);
+    final child = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icon != null) MfIcon(icon!, color: ink, size: compact ? 15 : 17),
+        if (icon != null && shownLabel != null) const SizedBox(width: 7),
+        if (shownLabel != null)
+          Flexible(
+            child: Text(
+              shownLabel,
+              overflow: TextOverflow.ellipsis,
+              style: _textStyle.copyWith(color: ink, fontSize: compact ? 12.5 : 14),
+            ),
+          ),
+        if (opensMenu)
+          Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: MfCaret(color: ink),
+          ),
+      ],
+    );
     final button = Opacity(
       opacity: enabled ? 1 : 0.48,
       child: Material(
@@ -138,9 +168,14 @@ class MfButton extends StatelessWidget {
           onTap: onPressed,
           child: ConstrainedBox(
             constraints: BoxConstraints(
-                minHeight: compact ? 32 : 40, minWidth: iconOnly ? (compact ? 32 : (opensMenu ? 52 : 40)) : (compact ? 0 : 72)),
+              minHeight: compact ? 32 : 40,
+              minWidth: iconOnly ? (compact ? 32 : (opensMenu ? 52 : 40)) : (compact ? 0 : 72),
+            ),
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: iconOnly ? (compact ? 6 : 8) : (compact ? 10 : 14), vertical: compact ? 5 : 8),
+              padding: EdgeInsets.symmetric(
+                horizontal: iconOnly ? (compact ? 6 : 8) : (compact ? 10 : 14),
+                vertical: compact ? 5 : 8,
+              ),
               child: Center(widthFactor: 1, heightFactor: 1, child: child),
             ),
           ),
@@ -171,8 +206,7 @@ class MfStatusDot extends StatefulWidget {
 }
 
 class _MfStatusDotState extends State<MfStatusDot> with SingleTickerProviderStateMixin {
-  late final AnimationController _controller =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
+  late final AnimationController _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
 
   @override
   void initState() {
@@ -207,7 +241,11 @@ class _MfStatusDotState extends State<MfStatusDot> with SingleTickerProviderStat
     return ExcludeSemantics(
       child: FadeTransition(
         opacity: Tween<double>(begin: 1, end: 0.35).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOutSine)),
-        child: Container(width: widget.size, height: widget.size, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        child: Container(
+          width: widget.size,
+          height: widget.size,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
       ),
     );
   }
@@ -231,15 +269,26 @@ class MfPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: tone.withValues(alpha: 0.32)),
       ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (dot) ...[
-          Container(width: 7, height: 7, decoration: BoxDecoration(color: tone, shape: BoxShape.circle)),
-          const SizedBox(width: 6),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (dot) ...[
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(color: tone, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 6),
+          ],
+          Flexible(
+            child: Text(
+              text,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: context.mf.text, fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+          ),
         ],
-        Flexible(
-          child: Text(text, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.mf.text, fontSize: 12, fontWeight: FontWeight.w600)),
-        ),
-      ]),
+      ),
     );
   }
 }
@@ -264,19 +313,35 @@ class MfBanner extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Container(width: 4, decoration: BoxDecoration(color: tone, borderRadius: BorderRadius.circular(2))),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 9, 10, 9),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text(title, style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w600)),
-                if (detail != null && detail!.isNotEmpty)
-                  Padding(padding: const EdgeInsets.only(top: 3), child: Text(detail!, style: TextStyle(color: c.muted, fontSize: 12))),
-              ]),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              width: 4,
+              decoration: BoxDecoration(color: tone, borderRadius: BorderRadius.circular(2)),
             ),
-          ),
-        ]),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 9, 10, 9),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w600),
+                    ),
+                    if (detail != null && detail!.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Text(detail!, style: TextStyle(color: c.muted, fontSize: 12)),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -299,52 +364,70 @@ class MfTabStrip extends StatelessWidget {
     final c = context.mf;
     return Container(
       height: 50,
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.border))),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: c.border)),
+      ),
       // Each tab takes the strip's full height, so its underline sits on the rule, clear of the name and count.
       child: Row(
-          mainAxisAlignment: fill ? MainAxisAlignment.start : MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-        for (var i = 0; i < tabs.length; i++)
-          _sized(
-            Semantics(
-              selected: i == index,
-              button: true,
-              label: tabs[i].count == null ? tabs[i].text : '${tabs[i].text}, ${tabs[i].count}',
-              excludeSemantics: true,
-              onTap: () => onChanged(i),
-              child: InkWell(
+        mainAxisAlignment: fill ? MainAxisAlignment.start : MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < tabs.length; i++)
+            _sized(
+              Semantics(
+                selected: i == index,
+                button: true,
+                label: tabs[i].count == null ? tabs[i].text : '${tabs[i].text}, ${tabs[i].count}',
+                excludeSemantics: true,
                 onTap: () => onChanged(i),
-                child: Stack(alignment: Alignment.center, children: [
-                  Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Flexible(
-                      child: Text(
-                        tabs[i].text,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: i == index ? c.accent : c.muted,
-                          fontSize: 14,
-                          fontWeight: i == index ? FontWeight.w600 : FontWeight.w400,
+                child: InkWell(
+                  onTap: () => onChanged(i),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                tabs[i].text,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: i == index ? c.accent : c.muted,
+                                  fontSize: 14,
+                                  fontWeight: i == index ? FontWeight.w600 : FontWeight.w400,
+                                ),
+                              ),
+                            ),
+                            if (tabs[i].count != null) ...[
+                              const SizedBox(width: 5),
+                              _CountPill(
+                                count: tabs[i].count!,
+                                tone: tabs[i].level == null ? (i == index ? c.accent : c.muted) : c.level(tabs[i].level),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
-                    ),
-                    if (tabs[i].count != null) ...[
-                      const SizedBox(width: 5),
-                      _CountPill(count: tabs[i].count!, tone: tabs[i].level == null ? (i == index ? c.accent : c.muted) : c.level(tabs[i].level)),
+                      if (i == index)
+                        Positioned(
+                          bottom: -1,
+                          left: 6,
+                          right: 6,
+                          child: Container(
+                            height: 3,
+                            decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(2)),
+                          ),
+                        ),
                     ],
-                  ])),
-                  if (i == index)
-                    Positioned(
-                      bottom: -1,
-                      left: 6,
-                      right: 6,
-                      child: Container(height: 3, decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(2))),
-                    ),
-                ]),
+                  ),
+                ),
               ),
             ),
-          ),
-      ]),
+        ],
+      ),
     );
   }
 
@@ -365,13 +448,16 @@ class _CountPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        constraints: const BoxConstraints(minWidth: 18),
-        height: 18,
-        padding: const EdgeInsets.symmetric(horizontal: 5),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: tone.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(9)),
-        child: Text('$count', style: TextStyle(color: tone, fontSize: 10, fontWeight: FontWeight.w700)),
-      );
+    constraints: const BoxConstraints(minWidth: 18),
+    height: 18,
+    padding: const EdgeInsets.symmetric(horizontal: 5),
+    alignment: Alignment.center,
+    decoration: BoxDecoration(color: tone.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(9)),
+    child: Text(
+      '$count',
+      style: TextStyle(color: tone, fontSize: 10, fontWeight: FontWeight.w700),
+    ),
+  );
 }
 
 /// An on/off switch as MediaFlo draws them: a 38 x 22 pill with a white knob (plugin/FormSwitch.qml).
@@ -422,40 +508,6 @@ class MfSwitch extends StatelessWidget {
   }
 }
 
-/// A small status chip like the "Media server" computer chips at the top of the Remote MediaFlo window.
-class MfChip extends StatelessWidget {
-  const MfChip(this.text, {super.key, required this.selected, required this.onTap});
-
-  final String text;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.mf;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: text,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 36),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? c.selected : Colors.transparent,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: selected ? c.accent : c.border),
-          ),
-          child: Text(text, style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w600)),
-        ),
-      ),
-    );
-  }
-}
-
 /// A list on a sunken panel, as the main window's lists are drawn (ListPanel in RemoteSession.qml).
 class MfListPanel extends StatelessWidget {
   const MfListPanel({super.key, required this.child, this.padding = const EdgeInsets.all(6)});
@@ -467,7 +519,11 @@ class MfListPanel extends StatelessWidget {
     final c = context.mf;
     return Container(
       padding: padding,
-      decoration: BoxDecoration(color: c.sunken, borderRadius: BorderRadius.circular(12), border: Border.all(color: c.border)),
+      decoration: BoxDecoration(
+        color: c.sunken,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: c.border),
+      ),
       clipBehavior: Clip.antiAlias,
       child: child,
     );
@@ -566,14 +622,26 @@ class MfPluginGlyph extends StatelessWidget {
         border: Border.all(color: brand.withValues(alpha: c.dark ? 0.5 : 0.35)),
       ),
       alignment: Alignment.center,
-      child: MfIcon(icon.isNotEmpty && (knownIcon(icon) || symbol.isNotEmpty) ? icon : 'apps', symbol: symbol, color: ink, size: size * 0.62),
+      child: MfIcon(
+        icon.isNotEmpty && (knownIcon(icon) || symbol.isNotEmpty) ? icon : 'apps',
+        symbol: symbol,
+        color: ink,
+        size: size * 0.62,
+      ),
     );
   }
 }
 
 /// A whole-number setting with − and + on either side of its value (InspectorNumber.qml).
 class MfStepper extends StatelessWidget {
-  const MfStepper({super.key, required this.value, required this.minimum, required this.maximum, this.suffix = '', this.onChanged});
+  const MfStepper({
+    super.key,
+    required this.value,
+    required this.minimum,
+    required this.maximum,
+    this.suffix = '',
+    this.onChanged,
+  });
   final int value;
   final int minimum;
   final int maximum;
@@ -597,7 +665,9 @@ class MfStepper extends StatelessWidget {
           child: SizedBox(
             width: 40,
             height: 36,
-            child: Center(child: Text(glyph, style: TextStyle(color: usable ? c.text : c.muted, fontSize: 18))),
+            child: Center(
+              child: Text(glyph, style: TextStyle(color: usable ? c.text : c.muted, fontSize: 18)),
+            ),
           ),
         ),
       );
@@ -609,14 +679,21 @@ class MfStepper extends StatelessWidget {
         height: 42,
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(color: c.window, borderRadius: BorderRadius.circular(MfRadius.control)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          step('−', -1, 'Less'),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 40),
-            child: Text('$value${suffix.isEmpty ? '' : ' $suffix'}', textAlign: TextAlign.center, style: TextStyle(color: c.text, fontSize: 14)),
-          ),
-          step('+', 1, 'More'),
-        ]),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            step('−', -1, 'Less'),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 40),
+              child: Text(
+                '$value${suffix.isEmpty ? '' : ' $suffix'}',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: c.text, fontSize: 14),
+              ),
+            ),
+            step('+', 1, 'More'),
+          ],
+        ),
       ),
     );
   }
@@ -687,12 +764,11 @@ class _MfFadingRowState extends State<MfFadingRow> {
       child: SingleChildScrollView(
         controller: _controller,
         scrollDirection: Axis.horizontal,
-        child: Row(children: [
-          for (var i = 0; i < widget.children.length; i++) ...[
-            if (i > 0) SizedBox(width: widget.spacing),
-            widget.children[i],
+        child: Row(
+          children: [
+            for (var i = 0; i < widget.children.length; i++) ...[if (i > 0) SizedBox(width: widget.spacing), widget.children[i]],
           ],
-        ]),
+        ),
       ),
     );
   }

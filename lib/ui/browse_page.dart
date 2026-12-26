@@ -94,9 +94,7 @@ class _BrowsePageState extends State<BrowsePage> {
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (widget.places.isNotEmpty) ...[
-              Wrap(spacing: 6, runSpacing: 6, children: [
-                for (final p in widget.places) MfChip(p.name, selected: p.path == current, onTap: () => _open(p.path)),
-              ]),
+              _places(context, current),
               const SizedBox(height: 10),
             ],
             Row(children: [
@@ -136,6 +134,51 @@ class _BrowsePageState extends State<BrowsePage> {
           ]),
         ),
       ),
+    );
+  }
+
+  /// The place the folder shown is in: the one whose folder holds it most closely.
+  Place? _placeOf(String path) {
+    String key(String p) => p.replaceAll('\\', '/').toLowerCase().replaceAll(RegExp(r'/+$'), '');
+    final shown = key(path);
+    Place? best;
+    for (final place in widget.places) {
+      final root = key(place.path);
+      if ((shown == root || shown.startsWith('$root/') || (root.endsWith(':') && shown.startsWith(root))) &&
+          (best == null || root.length > key(best.path).length)) {
+        best = place;
+      }
+    }
+    return best;
+  }
+
+  Widget _places(BuildContext context, String current) {
+    final c = context.mf;
+    final place = _placeOf(current);
+    return DropdownField(
+      icon: 'folder',
+      value: place?.name ?? Words.places,
+      detail: place?.path ?? '',
+      tip: Words.placesTip,
+      onTap: (field) async {
+        final chosen = await showMenuBelow<String>(field, [
+          for (final p in widget.places)
+            PopupMenuItem(
+              value: p.path,
+              height: 50,
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text(p.name, style: TextStyle(color: c.text, fontSize: 14, fontWeight: p == place ? FontWeight.w600 : FontWeight.w400)),
+                    if (p.path != p.name) Muted(p.path, size: 11.5, maxLines: 1),
+                  ]),
+                ),
+                if (p == place) MfIcon('check', color: c.accent, size: 16),
+              ]),
+            ),
+        ]);
+        if (chosen != null) _open(chosen);
+      },
     );
   }
 

@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 env:
-  FLUTTER_VERSION: '3.41.9'
+  FLUTTER_VERSION: '3.50.4'
 
 jobs:
   test:
@@ -105,7 +105,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: out
-      - name: Publish a pre-release
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
@@ -115,6 +115,6 @@ jobs:
             gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber out/android/*.apk out/ios/*.ipa
             exit 0
           fi
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease --title "MediaFlo Remote ${TAG#v}" \
-            --notes "Test build. Android: install MediaFlo-Remote-${TAG#v}-arm64.apk (allow installs from this source); MediaFlo-Remote-${TAG#v}-arm32.apk is for older 32-bit phones. iOS: the IPA is unsigned; install it with Sideloadly or AltStore. Needs MediaFlo 1.17.0 or later with Remote access on, and Tailscale on both devices." \
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "MediaFlo Remote ${TAG#v}" \
+            --notes "Android: install MediaFlo-Remote-${TAG#v}-arm64.apk (allow installs from this source); MediaFlo-Remote-${TAG#v}-arm32.apk is for older 32-bit phones. iOS: the IPA is unsigned; install it with Sideloadly or AltStore. Needs MediaFlo 1.17.0 or later with Remote access on (file details, match review, and batch rename need 1.18.0), and Tailscale on both devices." \
             out/android/*.apk out/ios/*.ipa

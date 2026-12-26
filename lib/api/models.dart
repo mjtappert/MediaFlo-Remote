@@ -138,6 +138,7 @@ class FileItem {
     required this.matched,
     required this.score,
     required this.locked,
+    this.source = '',
   });
 
   final String id;
@@ -151,6 +152,9 @@ class FileItem {
   final int score;
   final bool locked;
 
+  /// Where the match came from, such as TMDB (MediaFlo 1.18.0 and later).
+  final String source;
+
   factory FileItem.fromJson(Map<String, dynamic> j) => FileItem(
         id: _str(j['id']),
         name: _str(j['name']),
@@ -162,6 +166,7 @@ class FileItem {
         matched: _bool(j['matched']),
         score: (_num(j['score']) ?? 0).round(),
         locked: _bool(j['locked']),
+        source: _str(j['source']),
       );
 }
 
@@ -476,8 +481,63 @@ class Listing {
 
 /// What an action answered: whether it was done or started, and what to tell the user.
 class ActionResult {
-  ActionResult({required this.ok, required this.message, this.listing});
+  ActionResult({required this.ok, required this.message, this.listing, this.data = const {}});
   final bool ok;
   final String message;
   final Listing? listing;
+
+  /// The whole answer, for actions that send more than a message, such as file_details.
+  final Map<String, dynamic> data;
 }
+
+/// One file before applying (file_details, MediaFlo 1.18.0 and later): what it is matched to, what applying will
+/// change, its metadata, artwork and subtitles, and the results of searching again.
+class FileDetails {
+  FileDetails(this.j)
+      : banner = _map(j['banner']),
+        card = j['card'] is Map ? _map(j['card']) : null,
+        artwork = _map(j['artwork']),
+        search = _map(j['search']),
+        artworkOptions = _map(j['artworkOptions']);
+
+  final Map<String, dynamic> j;
+  final Map<String, dynamic> banner;
+  final Map<String, dynamic>? card;
+  final Map<String, dynamic> artwork;
+  final Map<String, dynamic> search;
+  final Map<String, dynamic> artworkOptions;
+
+  String get id => _str(j['id']);
+  String get name => _str(j['name']);
+  String get newName => _str(j['newName']);
+  String get target => _str(j['target']);
+  String get problem => _str(j['problem']);
+  String get kind => _str(j['kind']);
+  String get query => _str(j['query']);
+  int get season => (_num(j['season']) ?? 0).toInt();
+  int get episode => (_num(j['episode']) ?? 0).toInt();
+  bool get sidecar => _str(j['sidecar']).isNotEmpty;
+  String get status => _str(j['status']);
+  String get level => _str(j['level']);
+  bool get editable => j['editable'] != false;
+  bool get matched => _bool(j['matched']);
+  int get score => (_num(j['score']) ?? 0).round();
+  String get source => _str(j['source']);
+  String get link => _str(j['link']);
+  String get episodeOrder => _str(j['episodeOrder']);
+  String get summary => _str(j['summary']);
+  List<Map<String, dynamic>> get steps => _list(j['steps'], (e) => e);
+  List<Map<String, dynamic>> get fields => _list(j['fields'], (e) => e);
+  List<Map<String, dynamic>> get subtitles => _list(j['subtitles'], (e) => e);
+  List<Map<String, dynamic>> get results => _list(search['results'], (e) => e);
+  List<Map<String, dynamic>> get artworkChoices => _list(artworkOptions['options'], (e) => e);
+  bool get searching => _bool(search['running']);
+  bool get loadingArtwork => _bool(artworkOptions['running']);
+
+  /// Whether something is still being looked up there, so the page asks again soon.
+  bool get busy => searching || loadingArtwork;
+}
+
+String str(Object? v) => _str(v);
+bool flag(Object? v) => _bool(v);
+int whole(Object? v) => (_num(v) ?? 0).round();

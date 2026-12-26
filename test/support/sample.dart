@@ -22,20 +22,20 @@ final sampleState = {
     {'id': '/tv/a.mp4', 'name': 'a.mp4', 'newName': 'A - S01E01.mp4', 'level': 'ready', 'state': 'ready', 'status': 'Ready', 'group': 'ready', 'matched': true, 'score': 92, 'locked': false},
   ],
   'plugins': [
-    {'key': '/plugins/spindle', 'title': 'Spindle', 'detail': 'Ripping', 'busy': true, 'value': 0.61, 'paused': false, 'status': 'Ripping', 'file': 'Title 00', 'canPause': true, 'canResume': false, 'canStop': true},
+    {'key': '/plugins/subtext', 'title': 'Subtext', 'detail': 'Reading', 'busy': true, 'value': 0.61, 'paused': false, 'status': 'Reading', 'file': 'Firefly.S01E02.mkv', 'canPause': true, 'canResume': false, 'canStop': true},
   ],
   'panels': [
     {
-      'id': 'spindle', 'name': 'Spindle', 'icon': 'video', 'color': '#fff', 'open': true, 'remote': true,
-      'activity': ['/plugins/spindle', 'spindle'], 'summary': 'Ripping THE_MATRIX',
-      'items': [{'id': 't0', 'title': 'Title 00', 'detail': '1:50:12', 'status': '', 'level': 'muted', 'progress': -1}],
+      'id': 'subtext', 'name': 'Subtext', 'icon': 'plugin-subtext', 'color': '#fff', 'open': true, 'remote': true,
+      'activity': ['/plugins/subtext', 'subtext'], 'summary': 'Reading subtitles',
+      'items': [{'id': 'f2', 'title': 'Firefly.S01E02.mkv', 'detail': 'English (PGS)', 'status': '', 'level': 'muted', 'progress': -1}],
       'settings': [
-        {'key': 'mode', 'type': 'choice', 'label': 'What to', 'note': '', 'enabled': true, 'value': 'titles', 'options': [{'value': 'titles', 'label': 'Rip titles'}]},
-        {'key': 'eject', 'type': 'switch', 'label': 'Eject', 'note': '', 'enabled': true, 'value': true},
+        {'key': 'saveTo', 'type': 'choice', 'label': 'Save subtitles to', 'note': '', 'enabled': true, 'value': 'beside', 'options': [{'value': 'beside', 'label': 'Beside each video'}]},
+        {'key': 'overwrite', 'type': 'switch', 'label': 'Replace', 'note': '', 'enabled': true, 'value': true},
         {'key': 'n', 'type': 'number', 'label': 'N', 'note': '', 'enabled': true, 'value': 3, 'minimum': 1, 'maximum': 9, 'suffix': ''},
       ],
       'actions': [
-        {'key': 'rip_main', 'label': 'Rip main feature', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': false, 'confirm': '', 'pick': '', 'extensions': [], 'items': false},
+        {'key': 'start', 'label': 'Read subtitles', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': false, 'confirm': '', 'pick': '', 'extensions': [], 'items': false},
         {'key': 'add', 'label': 'Add files', 'icon': 'add', 'note': '', 'enabled': true, 'primary': true, 'danger': false, 'confirm': '', 'pick': 'files', 'extensions': ['mkv'], 'items': false},
       ],
     },
@@ -43,7 +43,7 @@ final sampleState = {
   'places': [
     {'name': 'Home', 'path': r'C:\Users\Marc'},
     {'name': 'Downloads', 'path': r'C:\Users\Marc\Downloads'},
-    {'name': 'Rips', 'path': r'D:\Rips'},
+    {'name': 'Videos', 'path': r'D:\Videos'},
     {'name': 'Incoming TV', 'path': r'D:\Media\Incoming\TV'},
     {'name': 'Incoming Movies', 'path': r'D:\Media\Incoming\Movies'},
     {'name': 'Kids', 'path': r'E:\Kids'},
@@ -57,13 +57,13 @@ final sampleState = {
 };
 
 
-/// A busier computer, for screenshots: a rip in progress, files set aside, a mixed file list.
+/// A busier computer, for screenshots: Subtext reading subtitles, files set aside, a mixed file list.
 final sampleStateRich = () {
   Map<String, Object?> file(String name, String status, String level, String why, {bool tryNow = false}) =>
       {'path': '/downloads/$name', 'name': name, 'level': level, 'status': status, 'why': why, 'canTryNow': tryNow};
   Map<String, Object?> item(String name, String newName, String status, String level, int score, {bool matched = true}) => {
         'id': '/downloads/$name', 'name': name, 'newName': newName, 'level': level, 'state': status, 'status': status,
-        'group': level, 'matched': matched, 'score': score, 'locked': false,
+        'group': level, 'matched': matched, 'score': score, 'locked': false, 'source': matched ? 'TMDB' : '',
       };
   return <String, Object?>{
     ...sampleState,
@@ -99,40 +99,36 @@ final sampleStateRich = () {
     ],
     'plugins': [
       {
-        'key': '/plugins/spindle', 'title': 'Spindle', 'detail': 'Ripping THE_MATRIX, title 00, 61%, about 9 minutes left',
-        'busy': true, 'value': 0.61, 'paused': false, 'status': 'Ripping THE_MATRIX, title 00, 61%, about 9 minutes left',
-        'file': 'Title 00', 'canPause': true, 'canResume': false, 'canStop': true,
+        'key': '/plugins/subtext', 'title': 'Subtext', 'detail': 'Reading English subtitles in Firefly.S01E02.mkv · 45%',
+        'busy': true, 'value': 0.45, 'paused': false, 'status': 'Reading English subtitles in Firefly.S01E02.mkv · 45%',
+        'file': 'Firefly.S01E02.mkv', 'canPause': false, 'canResume': false, 'canStop': true,
       },
     ],
     'panels': [
       {
-        'id': 'spindle', 'name': 'Spindle', 'icon': 'plugin-spindle', 'color': '#64748b', 'open': true, 'remote': true,
-        'activity': ['/plugins/spindle', 'spindle'], 'summary': 'Disc: THE_MATRIX',
+        'id': 'subtext', 'name': 'Subtext', 'icon': 'plugin-subtext', 'color': '#ea6a1f', 'open': true, 'remote': true,
+        'activity': ['/plugins/subtext', 'subtext'], 'summary': '3 videos · 4 tracks to read',
         'items': [
-          {'id': 't0', 'title': 'Title 00', 'detail': '1:50:12', 'status': 'Ripping', 'level': 'info', 'progress': 0.61},
-          {'id': 't1', 'title': 'Title 01', 'detail': '1:51:12', 'status': '', 'level': 'muted', 'progress': -1},
-          {'id': 't2', 'title': 'Title 02', 'detail': '1:52:12', 'status': '', 'level': 'muted', 'progress': -1},
+          {'id': '/videos/Firefly.S01E02.mkv', 'title': 'Firefly.S01E02.mkv', 'detail': 'English (PGS) · French (PGS)', 'status': 'Reading', 'level': 'info', 'progress': 0.45},
+          {'id': '/videos/Firefly.S01E03.mkv', 'title': 'Firefly.S01E03.mkv', 'detail': 'English (PGS)', 'status': 'Waiting', 'level': 'muted', 'progress': -1},
+          {'id': '/videos/Serenity (2005).mkv', 'title': 'Serenity (2005).mkv', 'detail': 'English (PGS) · English SDH (PGS)', 'status': 'Done', 'level': 'good', 'progress': 1},
         ],
         'settings': [
-          {'key': 'mode', 'type': 'choice', 'label': 'What to rip', 'note': '', 'enabled': true, 'value': 'titles',
-           'options': [{'value': 'titles', 'label': 'Rip titles'}, {'value': 'main', 'label': 'Main feature'}]},
-          {'key': 'eject', 'type': 'switch', 'label': 'Eject the disc when done', 'note': '', 'enabled': true, 'value': true},
-          {'key': 'copies', 'type': 'number', 'label': 'Parallel rips', 'note': 'More than one slows each.', 'enabled': true, 'value': 2, 'minimum': 1, 'maximum': 4, 'suffix': ''},
+          {'key': 'language.eng', 'type': 'switch', 'label': 'Read English', 'note': '3 tracks across the queue', 'enabled': false, 'value': true},
+          {'key': 'language.fre', 'type': 'switch', 'label': 'Read French', 'note': '1 track across the queue', 'enabled': false, 'value': true},
+          {'key': 'saveTo', 'type': 'choice', 'label': 'Save subtitles to', 'note': '', 'enabled': true, 'value': 'beside',
+           'options': [{'value': 'folder', 'label': 'A folder'}, {'value': 'beside', 'label': 'Beside each video'}]},
+          {'key': 'captionsTag', 'type': 'choice', 'label': 'CC and SDH subtitles', 'note': '', 'enabled': true, 'value': 'mediaflo',
+           'options': [{'value': 'mediaflo', 'label': 'Follow MediaFlo'}, {'value': 'on', 'label': 'Add .cc when the track is marked'}, {'value': 'off', 'label': "Don't add .cc"}]},
+          {'key': 'overwrite', 'type': 'switch', 'label': 'Replace subtitle files already there', 'note': '', 'enabled': true, 'value': false},
         ],
         'actions': [
-          {'key': 'start', 'label': 'Start', 'icon': 'play', 'note': '', 'enabled': true, 'primary': true, 'danger': false, 'confirm': '', 'pick': '', 'extensions': [], 'items': false},
-          {'key': 'rip_selected', 'label': 'Rip selected titles', 'icon': '', 'note': 'Choose titles first.', 'enabled': false, 'primary': false, 'danger': false, 'confirm': '', 'pick': '', 'extensions': [], 'items': true},
-          {'key': 'rip_main', 'label': 'Rip main feature', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': false, 'confirm': '', 'pick': '', 'extensions': [], 'items': false},
-          {'key': 'rip_all', 'label': 'Rip all titles', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': false, 'confirm': '', 'pick': '', 'extensions': [], 'items': false},
-          {'key': 'read', 'label': 'Read disc', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': false, 'confirm': '', 'pick': '', 'extensions': [], 'items': false},
-          {'key': 'drives', 'label': 'Look for drives', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': false, 'confirm': '', 'pick': '', 'extensions': [], 'items': false},
-          {'key': 'add', 'label': 'Add ISO files', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': false, 'confirm': '', 'pick': 'files', 'extensions': ['iso'], 'items': false},
-          {'key': 'clear', 'label': 'Clear queue', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': true, 'confirm': 'Clear the queue there?', 'pick': '', 'extensions': [], 'items': false},
+          {'key': 'add', 'label': 'Add videos', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': false, 'confirm': '', 'pick': 'files', 'extensions': ['mkv', 'mp4', 'm4v', 'm2ts'], 'items': false},
+          {'key': 'addFolder', 'label': 'Add folder', 'icon': '', 'note': 'A Blu-ray folder, or a folder of videos', 'enabled': true, 'primary': false, 'danger': false, 'confirm': '', 'pick': 'folder', 'extensions': [], 'items': false},
+          {'key': 'start', 'label': 'Read subtitles', 'icon': '', 'note': '', 'enabled': false, 'primary': true, 'danger': false, 'confirm': '', 'pick': '', 'extensions': [], 'items': false},
+          {'key': 'remove', 'label': 'Remove', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': false, 'confirm': '', 'pick': '', 'extensions': [], 'items': true},
+          {'key': 'clear', 'label': 'Clear', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': false, 'confirm': "Remove every video from Subtext's list? No files are deleted.", 'pick': '', 'extensions': [], 'items': false},
         ],
-      },
-      {
-        'id': 'subtext', 'name': 'Subtext', 'icon': 'plugin-subtext', 'color': '#ea6a1f', 'open': true, 'remote': true,
-        'activity': ['/plugins/subtext', 'subtext'], 'summary': 'Idle', 'items': [], 'settings': [], 'actions': [],
       },
       {
         'id': 'courier', 'name': 'Courier', 'icon': 'server', 'color': '#7e47d8', 'open': true, 'remote': true,
@@ -152,12 +148,8 @@ final sampleStateRich = () {
         ],
       },
       {
-        'id': 'tme', 'name': 'TME', 'icon': 'plugin-tme', 'color': '#1fb85a', 'open': true, 'remote': true,
-        'activity': ['/plugins/tme', 'tme'], 'summary': 'Idle', 'items': [], 'settings': [], 'actions': [],
-      },
-      {
-        'id': 'animatch', 'name': 'AniMatch', 'icon': 'plugin-animatch', 'color': '#e9407a', 'open': false, 'remote': false,
-        'activity': ['/plugins/animatch', 'animatch'], 'summary': '', 'items': [], 'settings': [], 'actions': [],
+        'id': 'animematch', 'name': 'AniMatch', 'icon': 'plugin-animematch', 'color': '#e9407a', 'open': false, 'remote': false,
+        'activity': ['/plugins/animematch', 'animematch'], 'summary': '', 'items': [], 'settings': [], 'actions': [],
       },
     ],
   };
@@ -168,16 +160,111 @@ final sampleListing = {
   'ok': true,
   'message': '',
   'listing': {
-    'path': '/home/me/Rips',
+    'path': '/home/me/Videos',
     'parent': '/home/me',
     'folders': [
-      {'name': 'Extras', 'path': '/home/me/Rips/Extras'},
-      {'name': 'Season 1', 'path': '/home/me/Rips/Season 1'},
+      {'name': 'Extras', 'path': '/home/me/Videos/Extras'},
+      {'name': 'Season 1', 'path': '/home/me/Videos/Season 1'},
     ],
     'files': [
-      {'name': 'THE_MATRIX.iso', 'path': '/home/me/Rips/THE_MATRIX.iso', 'size': 41875931136},
-      {'name': 'BLADE_RUNNER.iso', 'path': '/home/me/Rips/BLADE_RUNNER.iso', 'size': 38654705664},
+      {'name': 'Firefly.S01E04.mkv', 'path': '/home/me/Videos/Firefly.S01E04.mkv', 'size': 4187593113},
+      {'name': 'Serenity (2005).mkv', 'path': '/home/me/Videos/Serenity (2005).mkv', 'size': 23865470566},
     ],
     'more': false,
   },
 };
+
+/// A poster as MediaFlo sends it: a small JPEG data URI.
+const samplePoster = 'data:image/jpeg;base64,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';
+
+/// What file_details answers for a matched episode with a search open.
+final sampleFileDetails = {
+  'ok': true,
+  'message': '',
+  'details': {
+    'id': '/downloads/Firefly.S01E02.mkv', 'name': 'Firefly.S01E02.mkv', 'folder': '/downloads', 'kind': 'tv',
+    'query': 'Firefly', 'season': 1, 'episode': 2, 'sidecar': '', 'status': 'Matched', 'level': 'ready', 'locked': false,
+    'editable': true, 'matched': true, 'score': 96, 'confidence': 'exact', 'source': 'TMDB', 'sourceKey': 'tmdb', 'sourceId': 1437,
+    'link': 'https://www.themoviedb.org/tv/1437/season/1/episode/2', 'episodeOrder': '',
+    'banner': {'level': 'ready', 'headline': 'Matched to TMDB · exact title · score 96', 'details': ''},
+    'card': {'title': 'Firefly · 2002', 'meta': 'S01E02 · The Train Job · 2002-09-20',
+             'overview': 'Having fallen on hard times, the crew of Serenity agrees to rob a train for a crime lord.'},
+    'newName': 'Firefly - S01E02 - The Train Job.mkv', 'target': '/media/TV Shows/Main/Firefly (2002)/Season 01/Firefly - S01E02 - The Train Job.mkv',
+    'problem': '',
+    'steps': [
+      {'kind': 'move', 'text': 'Move to /media/TV Shows/Main/Firefly (2002)/Season 01/Firefly - S01E02 - The Train Job.mkv', 'level': ''},
+      {'kind': 'tags', 'text': 'Update tags: Title, Release date, Description, Series, Season, Episode', 'level': ''},
+      {'kind': 'artwork', 'text': 'Embed new artwork', 'level': ''},
+      {'kind': 'subtitle', 'text': 'Rename subtitle Firefly.S01E02.en.srt to Firefly - S01E02 - The Train Job.en.srt', 'level': ''},
+    ],
+    'summary': 'Move · 6 tags · Artwork · 1 subtitle',
+    'fields': [
+      {'key': 'title', 'label': 'Title', 'value': 'The Train Job', 'existing': '', 'changed': true, 'locked': false},
+      {'key': 'date', 'label': 'Release date', 'value': '2002-09-20', 'existing': '', 'changed': true, 'locked': false},
+      {'key': 'description', 'label': 'Description', 'value': 'Having fallen on hard times, the crew of Serenity agrees to rob a train for a crime lord.', 'existing': '', 'changed': true, 'locked': false},
+      {'key': 'series', 'label': 'Series', 'value': 'Firefly', 'existing': 'Firefly', 'changed': false, 'locked': false},
+    ],
+    'artwork': {'choice': 'auto', 'locked': false, 'shows': 'new', 'source': 'TMDB', 'hasExisting': true, 'hasNew': true, 'image': samplePoster},
+    'subtitles': [
+      {'path': '/downloads/Firefly.S01E02.en.srt', 'name': 'Firefly.S01E02.en.srt', 'newName': 'Firefly - S01E02 - The Train Job.en.srt',
+       'language': 'en', 'captions': false, 'forced': false, 'guessed': [], 'message': '', 'blocking': false, 'level': 'ready',
+       'issues': [{'level': 'yellow', 'text': '2 overlapping cues'}]},
+    ],
+    'search': {'running': false, 'error': '', 'query': 'Firefly', 'results': [
+      {'index': 0, 'title': 'Firefly', 'year': '2002', 'source': 'TMDB', 'score': 96, 'confidence': 'exact', 'episode': 'S01E02',
+       'overview': 'Five hundred years in the future, a renegade crew aboard a small spacecraft tries to survive.', 'reasons': []},
+      {'index': 1, 'title': 'Firefly Lane', 'year': '2021', 'source': 'TMDB', 'score': 55, 'confidence': 'close', 'episode': 'S01E02',
+       'overview': 'Two inseparable best friends share decades of ups and downs.', 'reasons': []},
+    ]},
+    'artworkOptions': {'running': false, 'error': '', 'options': [
+      {'index': 0, 'thumbnail': '', 'width': 1000, 'height': 1500, 'language': 'en', 'source': 'TMDB'},
+      {'index': 1, 'thumbnail': '', 'width': 680, 'height': 1000, 'language': '', 'source': 'TVmaze'},
+      {'index': 2, 'thumbnail': '', 'width': 2000, 'height': 3000, 'language': 'en', 'source': 'TMDB'},
+    ]},
+  },
+};
+
+/// What files_review answers once two files have been searched.
+final sampleReview = {
+  'ok': true,
+  'message': '',
+  'review': {
+    'running': false, 'done': 2, 'total': 2,
+    'items': [
+      {'id': '/downloads/3 Body Problem - Red Coast.mp4', 'name': '3 Body Problem - Red Coast.mp4', 'newName': '', 'kind': 'tv',
+       'season': 1, 'episode': 1, 'query': '3 Body Problem', 'matched': true, 'score': 78, 'source': 'TMDB', 'running': false, 'error': '',
+       'results': [
+         {'index': 0, 'title': '3 Body Problem', 'year': '2024', 'source': 'TMDB', 'score': 92, 'episode': 'S01E01',
+          'overview': 'A fateful decision in 1960s China echoes across space and time.'},
+         {'index': 1, 'title': 'Three-Body', 'year': '2023', 'source': 'TVmaze', 'score': 64, 'episode': 'S01E01', 'overview': ''},
+       ]},
+      {'id': '/downloads/movie_final_v2.mp4', 'name': 'movie_final_v2.mp4', 'newName': '', 'kind': 'movie', 'season': 0, 'episode': 0,
+       'query': 'movie final v2', 'matched': false, 'score': 0, 'source': '', 'running': false, 'error': 'No matches found', 'results': []},
+    ],
+  },
+};
+
+/// What batch_rename_preview answers for two files with a counter pattern.
+Map<String, Object?> sampleRenamePreview(Map<String, Object?> asked) {
+  final items = (asked['items'] as List).cast<String>();
+  final pattern = (asked['pattern'] as String?) ?? '';
+  final rows = [
+    for (final (index, id) in items.indexed)
+      {
+        'id': id,
+        'original': id.split('/').last,
+        'target': pattern.isEmpty ? '' : '${pattern.replaceAll(RegExp(r'<Inc Nr:\d+>'), (index + 2).toString().padLeft(2, '0'))}.mkv',
+        'subtitles': index == 0 && pattern.isNotEmpty
+            ? [{'from': 'Firefly.S01E02.en.srt', 'to': '${pattern.replaceAll(RegExp(r'<Inc Nr:\d+>'), '02')}.en.srt'}]
+            : [],
+      },
+  ];
+  return {
+    'ok': true,
+    'message': '',
+    'preview': {
+      'ready': pattern.isNotEmpty, 'problem': pattern.isEmpty ? 'Enter a filename pattern.' : '', 'rows': rows, 'subtitles': true,
+      'suggestion': {'pattern': 'Firefly - S01E<Inc Nr:02>', 'start': 2},
+    },
+  };
+}

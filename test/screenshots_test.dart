@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -89,6 +89,9 @@ Future<void> _app(WidgetTester tester, ThemeMode mode,
         api: RemoteApi(computer, client: MockClient((r) async {
           final action = r.method == 'POST' ? (jsonDecode(r.body) as Map)['action'] : null;
           if (action == 'browse') return _json(sampleListing);
+          if (action == 'file_details') return _json(sampleFileDetails);
+          if (action == 'files_review') return _json(sampleReview);
+          if (action == 'batch_rename_preview') return _json(sampleRenamePreview(Map<String, Object?>.from(jsonDecode(r.body) as Map)));
           if (action != null) return _json({'ok': true, 'message': ''});
           return _json(sampleStateRich);
         })),
@@ -133,11 +136,11 @@ void main() {
       await _save(tester, '4-plugin-$suffix');
     });
 
-    testWidgets('rip menu $suffix', (tester) async {
+    testWidgets('add menu $suffix', (tester) async {
       await _app(tester, mode);
       await tester.tap(find.textContaining('Plugins'));
       await _settle(tester);
-      await tester.tap(find.text('Rip'));
+      await tester.tap(find.text('Add'));
       await _save(tester, '8-menu-$suffix');
     });
 
@@ -145,9 +148,9 @@ void main() {
       await _app(tester, mode, browse: true);
       await tester.tap(find.textContaining('Plugins'));
       await _settle(tester);
-      await tester.tap(find.text('More'));
+      await tester.tap(find.text('Add'));
       await _settle(tester);
-      await tester.tap(find.text('Add ISO files'));
+      await tester.tap(find.text('Add videos'));
       await _save(tester, '9-picker-$suffix');
       await tester.tap(find.byType(DropdownField));
       await _save(tester, '9b-places-$suffix');
@@ -192,6 +195,50 @@ void main() {
       await _save(tester, '13-courier-$suffix');
       await tester.tap(find.text('Browse…'));
       await _save(tester, '14-server-folder-$suffix');
+    });
+
+    testWidgets('file page $suffix', (tester) async {
+      await _app(tester, mode);
+      await tester.tap(find.textContaining('File list'));
+      await _settle(tester);
+      await tester.tap(find.text('Firefly - S01E02 - The Train Job.mkv'));
+      await _save(tester, '15-file-$suffix');
+      await tester.tap(find.text('Search again'));
+      await _settle(tester);
+      await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+      await _save(tester, '16-file-search-$suffix');
+      await tester.drag(find.byType(ListView).last, const Offset(0, -1400));
+      await _save(tester, '17-file-artwork-$suffix');
+      await tester.drag(find.byType(ListView).last, const Offset(0, -1400));
+      await _save(tester, '18-file-subtitles-$suffix');
+    });
+
+    testWidgets('review matches $suffix', (tester) async {
+      await _app(tester, mode);
+      await tester.tap(find.textContaining('File list'));
+      await _settle(tester);
+      await tester.tap(find.byType(Checkbox).at(3));
+      await tester.tap(find.byType(Checkbox).at(4));
+      await _settle(tester);
+      await tester.tap(find.text('Match'));
+      await _save(tester, '19-match-menu-$suffix');
+      await tester.tap(find.text('Review matches…'));
+      await _save(tester, '20-review-$suffix');
+      await tester.tap(find.text('Use these'));
+      await _settle(tester);
+    });
+
+    testWidgets('batch rename $suffix', (tester) async {
+      await _app(tester, mode);
+      await tester.tap(find.textContaining('File list'));
+      await _settle(tester);
+      await tester.tap(find.byType(Checkbox).at(1));
+      await tester.tap(find.byType(Checkbox).at(2));
+      await _settle(tester);
+      await tester.tap(find.text('Batch rename…'));
+      await _save(tester, '21-rename-$suffix');
+      expect(find.text('Firefly - S01E02.mkv'), findsOneWidget);
+      expect(find.text('Firefly - S01E03.mkv'), findsOneWidget);
     });
 
     testWidgets('app settings $suffix', (tester) async {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../api/models.dart';
@@ -6,6 +6,9 @@ import '../state/connection.dart';
 import '../theme/mf_colors.dart';
 import '../theme/widgets.dart';
 import 'common.dart';
+import 'file_page.dart';
+import 'rename_page.dart';
+import 'review_page.dart';
 import 'words.dart';
 
 /// The files in the list there, with their new names and match scores. Select some to match, remove or apply.
@@ -50,7 +53,16 @@ class _FilesTabState extends State<FilesTab> {
             ]),
             const SizedBox(height: 4),
             ButtonRow(children: [
-              MfButton(label: Words.match, icon: 'wand', tip: Words.matchTip, onPressed: usable ? () => connection.perform('match', {'items': chosen}) : null),
+              Builder(
+                builder: (button) => MfButton(
+                  label: Words.matchMenu,
+                  icon: 'wand',
+                  tip: Words.reviewMatchesTip,
+                  opensMenu: true,
+                  onPressed: usable ? () => _matchMenu(button, connection, chosen) : null,
+                ),
+              ),
+              MfButton(label: Words.batchRename, icon: 'rename', tip: Words.batchRenameTip, onPressed: usable ? () => _rename(connection, chosen, items) : null),
               MfButton(label: Words.remove, icon: 'remove', tip: Words.removeTip, onPressed: usable ? () => _remove(connection, chosen) : null),
               MfButton(label: Words.apply, icon: 'check', tip: Words.applyTip, primary: true, onPressed: usable ? () => _apply(connection, chosen) : null),
             ]),
@@ -65,12 +77,59 @@ class _FilesTabState extends State<FilesTab> {
                         item: item,
                         chosen: _chosen.contains(item.id),
                         onToggle: () => setState(() => _chosen.contains(item.id) ? _chosen.remove(item.id) : _chosen.add(item.id)),
+                        onOpen: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ChangeNotifierProvider.value(value: connection, child: FilePage(itemId: item.id)),
+                          ),
+                        ),
                       ),
                   ]),
           ),
         ],
       ),
     );
+  }
+
+  /// Match ▾: review the matches first, or take the top result for each, as Match all does.
+  Future<void> _matchMenu(BuildContext button, RemoteConnection connection, List<String> ids) async {
+    final c = context.mf;
+    final choice = await showMenuBelow<String>(button, [
+      for (final (value, label, tip) in const [
+        ('review', Words.reviewMatches, Words.reviewMatchesTip),
+        ('top', Words.matchTop, Words.matchTopTip),
+      ])
+        PopupMenuItem(
+          value: value,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(label, style: TextStyle(color: c.text, fontSize: 14, fontWeight: FontWeight.w600)),
+            Muted(tip, size: 11.5),
+          ]),
+        ),
+    ], minWidth: 320);
+    if (!mounted || choice == null) return;
+    if (choice == 'top') {
+      await connection.perform('match', {'items': ids});
+    } else {
+      final used = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: connection, child: ReviewPage(items: ids))),
+      );
+      if (used == true) setState(_chosen.clear);
+    }
+  }
+
+  Future<void> _rename(RemoteConnection connection, List<String> ids, List<FileItem> items) async {
+    final renamed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChangeNotifierProvider.value(
+          value: connection,
+          child: RenamePage(items: ids, names: {for (final item in items) item.id: item.name}),
+        ),
+      ),
+    );
+    if (renamed == true) setState(_chosen.clear);
   }
 
   Future<void> _apply(RemoteConnection connection, List<String> ids) async {
@@ -90,22 +149,25 @@ class _FilesTabState extends State<FilesTab> {
 }
 
 class _FileRow extends StatelessWidget {
-  const _FileRow({required this.item, required this.chosen, required this.onToggle});
+  const _FileRow({required this.item, required this.chosen, required this.onToggle, required this.onOpen});
   final FileItem item;
   final bool chosen;
   final VoidCallback onToggle;
+
+  /// Opens the file's details; the tick box chooses it for Match, Remove, and Apply.
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
     final c = context.mf;
     final renamed = item.newName.isNotEmpty && item.newName != item.name;
-    final score = item.matched && item.score > 0 ? '${Words.score} ${item.score}' : '';
+    final score = item.matched && item.score > 0 ? [if (item.source.isNotEmpty) item.source, '${Words.score} ${item.score}'].join(' · ') : '';
     final row = Material(
       color: chosen ? c.selected : Colors.transparent,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
-        onTap: item.locked ? null : onToggle,
+        onTap: onOpen,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(2, 6, 10, 8),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -125,6 +187,7 @@ class _FileRow extends StatelessWidget {
                 ]),
               ),
             ),
+            Padding(padding: const EdgeInsets.only(top: 12), child: MfChevronRight(color: c.muted)),
           ]),
         ),
       ),

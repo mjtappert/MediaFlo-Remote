@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../state/theme_settings.dart';
 import 'mf_colors.dart';
@@ -772,4 +772,14 @@ class _MfFadingRowState extends State<MfFadingRow> {
       ),
     );
   }
+}
+
+/// A chevron pointing right, after a row that opens a page.
+class MfChevronRight extends StatelessWidget {
+  const MfChevronRight({super.key, required this.color, this.size = 14});
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => RotatedBox(quarterTurns: 3, child: MfChevron(color: color, size: size));
 }

@@ -73,12 +73,19 @@ class _FilePageState extends State<FilePage> {
     if (_fetching || !mounted) return;
     _fetching = true;
     try {
-      final result = await _connection.api.send('file_details', {'item': widget.itemId});
+      // Artwork already shown is not sent again (MediaFlo 1.18.3 and later).
+      final known = str(_details?.artwork['imageKey']);
+      final result = await _connection.api.send('file_details', {'item': widget.itemId, if (known.isNotEmpty) 'artworkKey': known});
       if (!mounted) return;
       final raw = result.data['details'];
       setState(() {
         if (raw is Map) {
-          final details = FileDetails(Map<String, dynamic>.from(raw));
+          final fresh = Map<String, dynamic>.from(raw);
+          final art = fresh['artwork'];
+          if (art is Map && flag(art['imageSame']) && str(art['imageKey']) == known) {
+            fresh['artwork'] = {...Map<String, dynamic>.from(art), 'image': _details?.artwork['image']};
+          }
+          final details = FileDetails(fresh);
           final first = _details == null;
           _details = details;
           _problem = '';
@@ -192,7 +199,7 @@ class _FilePageState extends State<FilePage> {
     final card = d.card;
     return MfFoldCard(
       title: Words.matchSection,
-      summary: str(d.banner['headline']),
+      summary: d.summaryFor('match') ?? str(d.banner['headline']),
       trailing: MfStatusDot(level: str(d.banner['level']).isEmpty ? 'muted' : str(d.banner['level'])),
       open: _open.contains('match'),
       onToggle: () => _toggle('match'),
@@ -332,7 +339,7 @@ class _FilePageState extends State<FilePage> {
 
   Widget _changes(MfColors c, FileDetails d) => MfFoldCard(
         title: Words.changesSection,
-        summary: d.problem.isNotEmpty ? d.problem : d.summary,
+        summary: d.summaryFor('changes') ?? (d.problem.isNotEmpty ? d.problem : d.summary),
         open: _open.contains('changes'),
         onToggle: () => _toggle('changes'),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -356,7 +363,7 @@ class _FilePageState extends State<FilePage> {
 
   Widget _nameCard(MfColors c, FileDetails d) => MfFoldCard(
         title: Words.nameSection,
-        summary: d.newName,
+        summary: d.summaryFor('name') ?? d.newName,
         open: _open.contains('name'),
         onToggle: () => _toggle('name'),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -389,7 +396,7 @@ class _FilePageState extends State<FilePage> {
     final shown = _allFields || changed.isEmpty ? d.fields : changed;
     return MfFoldCard(
       title: Words.metadataSection,
-      summary: Words.fieldChanges(changed.length, d.fields.length),
+      summary: d.summaryFor('metadata') ?? Words.fieldChanges(changed.length, d.fields.length),
       open: _open.contains('metadata'),
       onToggle: () => _toggle('metadata'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -473,7 +480,7 @@ class _FilePageState extends State<FilePage> {
         : (d.kind == 'tv' ? 16 / 9 : 2 / 3);
     return MfFoldCard(
       title: Words.artworkSection,
-      summary: [chosenLabel, str(art['source'])].where((part) => part.isNotEmpty).join(' · '),
+      summary: d.summaryFor('artwork') ?? [chosenLabel, str(art['source'])].where((part) => part.isNotEmpty).join(' · '),
       open: _open.contains('artwork'),
       onToggle: () => _toggle('artwork'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -567,7 +574,7 @@ class _FilePageState extends State<FilePage> {
 
   Widget _serverArt(MfColors c, FileDetails d) => MfFoldCard(
         title: Words.serverArtSection,
-        summary: Words.serverArtSaved(d.serverArt.where((entry) => flag(entry['on'])).length, d.serverArt.length),
+        summary: d.summaryFor('serverArt') ?? Words.serverArtSaved(d.serverArt.where((entry) => flag(entry['on'])).length, d.serverArt.length),
         open: _open.contains('serverArt'),
         onToggle: () => _toggle('serverArt'),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -596,7 +603,7 @@ class _FilePageState extends State<FilePage> {
 
   Widget _subtitles(MfColors c, FileDetails d) => MfFoldCard(
         title: Words.subtitlesSection,
-        summary: Words.subtitleCount(d.subtitles.length),
+        summary: d.summaryFor('subtitles') ?? Words.subtitleCount(d.subtitles.length),
         open: _open.contains('subtitles'),
         onToggle: () => _toggle('subtitles'),
         child: d.subtitles.isEmpty

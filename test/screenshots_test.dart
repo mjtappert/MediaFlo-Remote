@@ -89,6 +89,7 @@ Future<void> _app(WidgetTester tester, ThemeMode mode,
         api: RemoteApi(computer, client: MockClient((r) async {
           final action = r.method == 'POST' ? (jsonDecode(r.body) as Map)['action'] : null;
           if (action == 'browse') return _json(sampleListing);
+          if (action == 'file_details') return _json(sampleFileDetails);
           if (action != null) return _json({'ok': true, 'message': ''});
           return _json(sampleStateRich);
         })),
@@ -192,6 +193,22 @@ void main() {
       await _save(tester, '13-courier-$suffix');
       await tester.tap(find.text('Browse…'));
       await _save(tester, '14-server-folder-$suffix');
+    });
+
+    testWidgets('file page $suffix', (tester) async {
+      await _app(tester, mode);
+      await tester.tap(find.textContaining('File list'));
+      await _settle(tester);
+      await tester.tap(find.text('Firefly - S01E02 - The Train Job.mkv'));
+      await _save(tester, '15-file-$suffix');
+      await tester.tap(find.text('Search again'));
+      await _settle(tester);
+      await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+      await _save(tester, '16-file-search-$suffix');
+      await tester.drag(find.byType(ListView).last, const Offset(0, -1400));
+      await _save(tester, '17-file-artwork-$suffix');
+      await tester.drag(find.byType(ListView).last, const Offset(0, -1400));
+      await _save(tester, '18-file-subtitles-$suffix');
     });
 
     testWidgets('app settings $suffix', (tester) async {

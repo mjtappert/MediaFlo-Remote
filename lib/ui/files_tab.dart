@@ -6,6 +6,7 @@ import '../state/connection.dart';
 import '../theme/mf_colors.dart';
 import '../theme/widgets.dart';
 import 'common.dart';
+import 'file_page.dart';
 import 'words.dart';
 
 /// The files in the list there, with their new names and match scores. Select some to match, remove or apply.
@@ -65,6 +66,12 @@ class _FilesTabState extends State<FilesTab> {
                         item: item,
                         chosen: _chosen.contains(item.id),
                         onToggle: () => setState(() => _chosen.contains(item.id) ? _chosen.remove(item.id) : _chosen.add(item.id)),
+                        onOpen: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ChangeNotifierProvider.value(value: connection, child: FilePage(itemId: item.id)),
+                          ),
+                        ),
                       ),
                   ]),
           ),
@@ -90,10 +97,13 @@ class _FilesTabState extends State<FilesTab> {
 }
 
 class _FileRow extends StatelessWidget {
-  const _FileRow({required this.item, required this.chosen, required this.onToggle});
+  const _FileRow({required this.item, required this.chosen, required this.onToggle, required this.onOpen});
   final FileItem item;
   final bool chosen;
   final VoidCallback onToggle;
+
+  /// Opens the file's details; the tick box chooses it for Match, Remove, and Apply.
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +115,7 @@ class _FileRow extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
-        onTap: item.locked ? null : onToggle,
+        onTap: onOpen,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(2, 6, 10, 8),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -125,6 +135,7 @@ class _FileRow extends StatelessWidget {
                 ]),
               ),
             ),
+            Padding(padding: const EdgeInsets.only(top: 12), child: MfChevronRight(color: c.muted)),
           ]),
         ),
       ),

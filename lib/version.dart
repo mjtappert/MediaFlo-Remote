@@ -1,5 +1,5 @@
 /// This app's version; kept the same as `version:` in pubspec.yaml (a test checks).
-const appVersion = '0.1.2';
+const appVersion = '0.2.0';
 
 /// Where the app's code lives.
 const projectUrl = 'https://github.com/mjtappert/MediaFlo-Remote';

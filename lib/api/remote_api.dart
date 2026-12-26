@@ -74,6 +74,7 @@ class RemoteApi {
       ok: body['ok'] == true && response.statusCode == 200,
       message: '${body['message'] ?? ''}',
       listing: listing is Map ? Listing.fromJson(Map<String, dynamic>.from(listing)) : null,
+      data: body,
     );
   }
 

@@ -1,0 +1,12 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+/// MediaFlo's icon: the blue-violet tile with its play button and tags (mediaflo/assets/mediaflo.svg).
+class MfLogo extends StatelessWidget {
+  const MfLogo({super.key, this.size = 26});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      ExcludeSemantics(child: SvgPicture.asset('assets/brand/mediaflo.svg', width: size, height: size));
+}

@@ -5,7 +5,7 @@ import '../data/computer.dart';
 import '../data/computer_store.dart';
 import '../state/connection.dart';
 import '../theme/mf_colors.dart';
-import '../theme/mf_icon.dart';
+import '../theme/mf_logo.dart';
 import '../theme/widgets.dart';
 import 'add_computer_page.dart';
 import 'app_settings_sheet.dart';
@@ -31,7 +31,7 @@ class HomePage extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: Row(children: [
-              MfIcon('remote', color: c.accent, size: 22),
+              const MfLogo(size: 28),
               const SizedBox(width: 12),
               Expanded(
                 child: Semantics(

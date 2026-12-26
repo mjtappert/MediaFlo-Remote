@@ -185,5 +185,13 @@ void main() {
       await tester.tap(find.byTooltip('App settings'));
       await _save(tester, '7-settings-$suffix');
     });
+
+    testWidgets('about $suffix', (tester) async {
+      await _app(tester, mode);
+      await tester.tap(find.byTooltip('App settings'));
+      await _settle(tester);
+      await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+      await _save(tester, '12-about-$suffix');
+    });
   }
 }

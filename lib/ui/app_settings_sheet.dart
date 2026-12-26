@@ -1,58 +1,149 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../state/theme_settings.dart';
 import '../theme/mf_colors.dart';
 import '../theme/mf_icon.dart';
+import '../theme/mf_logo.dart';
 import '../theme/mf_theme.dart';
+import '../theme/widgets.dart';
+import '../version.dart';
+import 'common.dart';
 
-Future<void> showAppSettings(BuildContext context) => showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => const AppSettingsSheet(),
+Future<void> showAppSettings(BuildContext context) =>
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const AppSettingsPage()));
+
+/// The app's own settings, laid out as MediaFlo's Settings cards: Appearance (the theme and how buttons are
+/// labelled, as Settings → General → Appearance) and About.
+class AppSettingsPage extends StatelessWidget {
+  const AppSettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<ThemeSettings>();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          children: [
+            MfCard(
+              title: 'Appearance',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const _Heading('Theme'),
+                  _Choices<ThemeMode>(
+                    value: settings.mode,
+                    onChanged: settings.setMode,
+                    choices: const [
+                      (ThemeMode.system, 'System', "Follow this device's light or dark setting"),
+                      (ThemeMode.light, 'Light', ''),
+                      (ThemeMode.dark, 'Dark', ''),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  const _Heading('Button labels'),
+                  _Choices<ButtonLabels>(
+                    value: settings.buttonLabels,
+                    onChanged: settings.setButtonLabels,
+                    choices: const [
+                      (ButtonLabels.labels, 'Icons and labels', 'Every button shows its icon and its name'),
+                      (ButtonLabels.icons, 'Icons only', 'Buttons show just their icons; press and hold one for its name'),
+                      (ButtonLabels.adaptive, 'Adaptive', 'Labels stay while a row of buttons fits on one line'),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            const _About(),
+          ],
+        ),
+      ),
     );
+  }
+}
 
-/// The app's own settings, as MediaFlo's Settings → General → Appearance: the theme, and how buttons are labelled.
-class AppSettingsSheet extends StatelessWidget {
-  const AppSettingsSheet({super.key});
+/// Who made the app and under what licence, as the top card of MediaFlo's Settings → About.
+class _About extends StatelessWidget {
+  const _About();
 
   @override
   Widget build(BuildContext context) {
     final c = context.mf;
-    final settings = context.watch<ThemeSettings>();
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Semantics(header: true, child: Text('Appearance', style: TextStyle(color: c.text, fontSize: 17, fontWeight: FontWeight.w700))),
+    final link = TextStyle(color: c.accent, fontSize: 12.5, decoration: TextDecoration.underline, decorationColor: c.accent);
+    return MfCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const MfLogo(size: 56),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        'MediaFlo Remote $appVersion',
+                        style: TextStyle(color: c.text, fontSize: 16, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text.rich(
+                      TextSpan(
+                        style: TextStyle(color: c.muted, fontSize: 12.5),
+                        children: [
+                          const TextSpan(text: 'Free and open-source software under the '),
+                          TextSpan(
+                            text: 'MIT License',
+                            style: link,
+                            recognizer: _tap(() => _open('$projectUrl/blob/main/LICENSE')),
+                          ),
+                          const TextSpan(text: '.'),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Controls MediaFlo $minimumMediaFlo or later on your other computers over Tailscale.',
+                      style: TextStyle(color: c.muted, fontSize: 12.5),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 14),
-          const _Heading('Theme'),
-          _Choices<ThemeMode>(
-            value: settings.mode,
-            onChanged: settings.setMode,
-            choices: const [
-              (ThemeMode.system, 'System', "Follow this device's light or dark setting"),
-              (ThemeMode.light, 'Light', ''),
-              (ThemeMode.dark, 'Dark', ''),
+          ButtonRow(
+            children: [
+              MfButton(label: 'Project page', icon: 'export', onPressed: () => _open(projectUrl)),
+              MfButton(
+                label: 'Open-source licenses',
+                icon: 'file',
+                onPressed: () => showLicensePage(
+                  context: context,
+                  applicationName: 'MediaFlo Remote',
+                  applicationVersion: appVersion,
+                  applicationIcon: const Padding(padding: EdgeInsets.all(12), child: MfLogo(size: 48)),
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 10),
-          const _Heading('Button labels'),
-          _Choices<ButtonLabels>(
-            value: settings.buttonLabels,
-            onChanged: settings.setButtonLabels,
-            choices: const [
-              (ButtonLabels.labels, 'Icons and labels', 'Every button shows its icon and its name'),
-              (ButtonLabels.icons, 'Icons only', 'Buttons show just their icons; press and hold one for its name'),
-              (ButtonLabels.adaptive, 'Adaptive', 'Labels stay while a row of buttons fits on one line'),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text('MediaFlo Remote controls MediaFlo 1.17.0 or later over Tailscale.', style: TextStyle(color: c.muted, fontSize: 12)),
-        ]),
+        ],
       ),
     );
   }
+
+  static TapGestureRecognizer _tap(VoidCallback onTap) => TapGestureRecognizer()..onTap = onTap;
+
+  static Future<void> _open(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 }
 
 class _Heading extends StatelessWidget {
@@ -61,9 +152,12 @@ class _Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(text, style: TextStyle(color: context.mf.muted, fontSize: 12, fontWeight: FontWeight.w600)),
-      );
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      text,
+      style: TextStyle(color: context.mf.muted, fontSize: 12, fontWeight: FontWeight.w600),
+    ),
+  );
 }
 
 class _Choices<T> extends StatelessWidget {
@@ -75,38 +169,48 @@ class _Choices<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.mf;
-    return Column(children: [
-      for (final (choice, label, note) in choices)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Semantics(
-            button: true,
-            selected: value == choice,
-            label: label,
-            excludeSemantics: true,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(MfRadius.control),
-              onTap: () => onChanged(choice),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                decoration: BoxDecoration(
-                  color: value == choice ? c.selected : Colors.transparent,
-                  borderRadius: BorderRadius.circular(MfRadius.control),
-                  border: Border.all(color: value == choice ? c.accent : c.border),
-                ),
-                child: Row(children: [
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(label, style: TextStyle(color: c.text, fontSize: 14, fontWeight: FontWeight.w600)),
-                      if (note.isNotEmpty) Text(note, style: TextStyle(color: c.muted, fontSize: 12)),
-                    ]),
+    return Column(
+      children: [
+        for (final (choice, label, note) in choices)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Semantics(
+              button: true,
+              selected: value == choice,
+              label: label,
+              excludeSemantics: true,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(MfRadius.control),
+                onTap: () => onChanged(choice),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  decoration: BoxDecoration(
+                    color: value == choice ? c.selected : Colors.transparent,
+                    borderRadius: BorderRadius.circular(MfRadius.control),
+                    border: Border.all(color: value == choice ? c.accent : c.border),
                   ),
-                  if (value == choice) MfIcon('check', color: c.accent, size: 18),
-                ]),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              label,
+                              style: TextStyle(color: c.text, fontSize: 14, fontWeight: FontWeight.w600),
+                            ),
+                            if (note.isNotEmpty) Text(note, style: TextStyle(color: c.muted, fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                      if (value == choice) MfIcon('check', color: c.accent, size: 18),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-    ]);
+      ],
+    );
   }
 }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,7 @@ import 'package:mediaflo_remote/data/pairing_link.dart';
 import 'package:mediaflo_remote/data/storage.dart';
 import 'package:mediaflo_remote/state/connection.dart';
 import 'package:mediaflo_remote/state/theme_settings.dart';
+import 'package:mediaflo_remote/version.dart';
 
 import 'support/sample.dart';
 
@@ -20,6 +22,11 @@ const computer = Computer(id: 'a', name: 'Media server', address: 'media-server'
 RemoteApi apiWith(MockClientHandler handler) => RemoteApi(computer, client: MockClient(handler));
 
 void main() {
+  test('appVersion matches pubspec.yaml', () {
+    final line = File('pubspec.yaml').readAsLinesSync().firstWhere((l) => l.startsWith('version:'));
+    expect(line.split(':').last.trim().split('+').first, appVersion);
+  });
+
   group('RemoteApi', () {
     test('fetchState sends the cleaned code as a bearer token and parses the state', () async {
       late http.Request seen;

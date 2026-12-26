@@ -14,8 +14,13 @@ import 'package:mediaflo_remote/data/storage.dart';
 import 'package:mediaflo_remote/state/connection.dart';
 import 'package:mediaflo_remote/state/theme_settings.dart';
 import 'package:mediaflo_remote/version.dart';
+import 'package:mediaflo_remote/ui/rename_page.dart';
 
 import 'support/sample.dart';
+
+abstract class RenamePageNatural {
+  static int compare(String a, String b) => RenamePageState.natural(a, b);
+}
 
 const computer = Computer(id: 'a', name: 'Media server', address: 'media-server', port: 47823, code: 'k7qm-2hxp-9rtd-4wva');
 
@@ -43,7 +48,7 @@ void main() {
       expect(state.items.single.score, 92);
       expect(state.plugins.single.value, 0.61);
       final panel = state.panels.single;
-      expect(panel.activityKeys, ['/plugins/spindle', 'spindle']);
+      expect(panel.activityKeys, ['/plugins/subtext', 'subtext']);
       expect(panel.color, '');
       expect(panel.settings.map((s) => s.type), [SettingTypeChecks.choice, SettingTypeChecks.sw, SettingTypeChecks.number]);
       expect(panel.actions.last.pick.name, 'files');
@@ -114,6 +119,11 @@ void main() {
     expect(setting.listing!.loading, isTrue);
     final old = PanelSetting.fromJson({'key': 'folder', 'type': 'text', 'label': 'Upload folder', 'value': '/srv'});
     expect((old.type, old.browse, old.listing), (SettingType.text, false, null));
+  });
+
+  test('batch rename sorts names as a person reads them', () {
+    final names = ['Title10.mkv', 'title2.mkv', 'Title1.mkv', 'Extras.mkv']..sort(RenamePageNatural.compare);
+    expect(names, ['Extras.mkv', 'Title1.mkv', 'title2.mkv', 'Title10.mkv']);
   });
 
   group('PairingLink', () {

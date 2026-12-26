@@ -78,6 +78,21 @@ class Words {
 
   // One file before applying (MediaFlo 1.18.0 and later).
   static const fileTitle = 'File';
+  static const batchRename = 'Batch rename…';
+  static const batchRenameTip = 'Rename the selected files there from one pattern with a counter';
+  static const renameTitle = 'Rename selected files';
+  static const renameSummary = 'Files are numbered in the order shown. Leave out the extension; each file keeps its own. Tags are not changed.';
+  static const pattern = 'Pattern';
+  static const insertCounter = 'Insert counter';
+  static const insertOriginal = 'Insert original name';
+  static const start = 'Start';
+  static const digits = 'Digits';
+  static const step = 'Step';
+  static const shareNumbers = "Give a title's subtitles in each language, and its thumbnail, one number";
+  static const sortFiles = 'Sort files';
+  static const moveUp = 'Move up';
+  static const moveDown = 'Move down';
+  static const renameFiles = 'Rename files';
   static const matchMenu = 'Match';
   static const reviewMatches = 'Review matches…';
   static const reviewMatchesTip = 'Search the selected files there, and choose the match for each before using them';

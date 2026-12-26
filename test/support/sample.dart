@@ -22,20 +22,20 @@ final sampleState = {
     {'id': '/tv/a.mp4', 'name': 'a.mp4', 'newName': 'A - S01E01.mp4', 'level': 'ready', 'state': 'ready', 'status': 'Ready', 'group': 'ready', 'matched': true, 'score': 92, 'locked': false},
   ],
   'plugins': [
-    {'key': '/plugins/spindle', 'title': 'Spindle', 'detail': 'Ripping', 'busy': true, 'value': 0.61, 'paused': false, 'status': 'Ripping', 'file': 'Title 00', 'canPause': true, 'canResume': false, 'canStop': true},
+    {'key': '/plugins/subtext', 'title': 'Subtext', 'detail': 'Reading', 'busy': true, 'value': 0.61, 'paused': false, 'status': 'Reading', 'file': 'Firefly.S01E02.mkv', 'canPause': true, 'canResume': false, 'canStop': true},
   ],
   'panels': [
     {
-      'id': 'spindle', 'name': 'Spindle', 'icon': 'video', 'color': '#fff', 'open': true, 'remote': true,
-      'activity': ['/plugins/spindle', 'spindle'], 'summary': 'Ripping THE_MATRIX',
-      'items': [{'id': 't0', 'title': 'Title 00', 'detail': '1:50:12', 'status': '', 'level': 'muted', 'progress': -1}],
+      'id': 'subtext', 'name': 'Subtext', 'icon': 'plugin-subtext', 'color': '#fff', 'open': true, 'remote': true,
+      'activity': ['/plugins/subtext', 'subtext'], 'summary': 'Reading subtitles',
+      'items': [{'id': 'f2', 'title': 'Firefly.S01E02.mkv', 'detail': 'English (PGS)', 'status': '', 'level': 'muted', 'progress': -1}],
       'settings': [
-        {'key': 'mode', 'type': 'choice', 'label': 'What to', 'note': '', 'enabled': true, 'value': 'titles', 'options': [{'value': 'titles', 'label': 'Rip titles'}]},
-        {'key': 'eject', 'type': 'switch', 'label': 'Eject', 'note': '', 'enabled': true, 'value': true},
+        {'key': 'saveTo', 'type': 'choice', 'label': 'Save subtitles to', 'note': '', 'enabled': true, 'value': 'beside', 'options': [{'value': 'beside', 'label': 'Beside each video'}]},
+        {'key': 'overwrite', 'type': 'switch', 'label': 'Replace', 'note': '', 'enabled': true, 'value': true},
         {'key': 'n', 'type': 'number', 'label': 'N', 'note': '', 'enabled': true, 'value': 3, 'minimum': 1, 'maximum': 9, 'suffix': ''},
       ],
       'actions': [
-        {'key': 'rip_main', 'label': 'Rip main feature', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': false, 'confirm': '', 'pick': '', 'extensions': [], 'items': false},
+        {'key': 'start', 'label': 'Read subtitles', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': false, 'confirm': '', 'pick': '', 'extensions': [], 'items': false},
         {'key': 'add', 'label': 'Add files', 'icon': 'add', 'note': '', 'enabled': true, 'primary': true, 'danger': false, 'confirm': '', 'pick': 'files', 'extensions': ['mkv'], 'items': false},
       ],
     },
@@ -43,7 +43,7 @@ final sampleState = {
   'places': [
     {'name': 'Home', 'path': r'C:\Users\Marc'},
     {'name': 'Downloads', 'path': r'C:\Users\Marc\Downloads'},
-    {'name': 'Rips', 'path': r'D:\Rips'},
+    {'name': 'Videos', 'path': r'D:\Videos'},
     {'name': 'Incoming TV', 'path': r'D:\Media\Incoming\TV'},
     {'name': 'Incoming Movies', 'path': r'D:\Media\Incoming\Movies'},
     {'name': 'Kids', 'path': r'E:\Kids'},
@@ -57,7 +57,7 @@ final sampleState = {
 };
 
 
-/// A busier computer, for screenshots: a rip in progress, files set aside, a mixed file list.
+/// A busier computer, for screenshots: Subtext reading subtitles, files set aside, a mixed file list.
 final sampleStateRich = () {
   Map<String, Object?> file(String name, String status, String level, String why, {bool tryNow = false}) =>
       {'path': '/downloads/$name', 'name': name, 'level': level, 'status': status, 'why': why, 'canTryNow': tryNow};
@@ -99,40 +99,36 @@ final sampleStateRich = () {
     ],
     'plugins': [
       {
-        'key': '/plugins/spindle', 'title': 'Spindle', 'detail': 'Ripping THE_MATRIX, title 00, 61%, about 9 minutes left',
-        'busy': true, 'value': 0.61, 'paused': false, 'status': 'Ripping THE_MATRIX, title 00, 61%, about 9 minutes left',
-        'file': 'Title 00', 'canPause': true, 'canResume': false, 'canStop': true,
+        'key': '/plugins/subtext', 'title': 'Subtext', 'detail': 'Reading English subtitles in Firefly.S01E02.mkv · 45%',
+        'busy': true, 'value': 0.45, 'paused': false, 'status': 'Reading English subtitles in Firefly.S01E02.mkv · 45%',
+        'file': 'Firefly.S01E02.mkv', 'canPause': false, 'canResume': false, 'canStop': true,
       },
     ],
     'panels': [
       {
-        'id': 'spindle', 'name': 'Spindle', 'icon': 'plugin-spindle', 'color': '#64748b', 'open': true, 'remote': true,
-        'activity': ['/plugins/spindle', 'spindle'], 'summary': 'Disc: THE_MATRIX',
+        'id': 'subtext', 'name': 'Subtext', 'icon': 'plugin-subtext', 'color': '#ea6a1f', 'open': true, 'remote': true,
+        'activity': ['/plugins/subtext', 'subtext'], 'summary': '3 videos · 4 tracks to read',
         'items': [
-          {'id': 't0', 'title': 'Title 00', 'detail': '1:50:12', 'status': 'Ripping', 'level': 'info', 'progress': 0.61},
-          {'id': 't1', 'title': 'Title 01', 'detail': '1:51:12', 'status': '', 'level': 'muted', 'progress': -1},
-          {'id': 't2', 'title': 'Title 02', 'detail': '1:52:12', 'status': '', 'level': 'muted', 'progress': -1},
+          {'id': '/videos/Firefly.S01E02.mkv', 'title': 'Firefly.S01E02.mkv', 'detail': 'English (PGS) · French (PGS)', 'status': 'Reading', 'level': 'info', 'progress': 0.45},
+          {'id': '/videos/Firefly.S01E03.mkv', 'title': 'Firefly.S01E03.mkv', 'detail': 'English (PGS)', 'status': 'Waiting', 'level': 'muted', 'progress': -1},
+          {'id': '/videos/Serenity (2005).mkv', 'title': 'Serenity (2005).mkv', 'detail': 'English (PGS) · English SDH (PGS)', 'status': 'Done', 'level': 'good', 'progress': 1},
         ],
         'settings': [
-          {'key': 'mode', 'type': 'choice', 'label': 'What to rip', 'note': '', 'enabled': true, 'value': 'titles',
-           'options': [{'value': 'titles', 'label': 'Rip titles'}, {'value': 'main', 'label': 'Main feature'}]},
-          {'key': 'eject', 'type': 'switch', 'label': 'Eject the disc when done', 'note': '', 'enabled': true, 'value': true},
-          {'key': 'copies', 'type': 'number', 'label': 'Parallel rips', 'note': 'More than one slows each.', 'enabled': true, 'value': 2, 'minimum': 1, 'maximum': 4, 'suffix': ''},
+          {'key': 'language.eng', 'type': 'switch', 'label': 'Read English', 'note': '3 tracks across the queue', 'enabled': false, 'value': true},
+          {'key': 'language.fre', 'type': 'switch', 'label': 'Read French', 'note': '1 track across the queue', 'enabled': false, 'value': true},
+          {'key': 'saveTo', 'type': 'choice', 'label': 'Save subtitles to', 'note': '', 'enabled': true, 'value': 'beside',
+           'options': [{'value': 'folder', 'label': 'A folder'}, {'value': 'beside', 'label': 'Beside each video'}]},
+          {'key': 'captionsTag', 'type': 'choice', 'label': 'CC and SDH subtitles', 'note': '', 'enabled': true, 'value': 'mediaflo',
+           'options': [{'value': 'mediaflo', 'label': 'Follow MediaFlo'}, {'value': 'on', 'label': 'Add .cc when the track is marked'}, {'value': 'off', 'label': "Don't add .cc"}]},
+          {'key': 'overwrite', 'type': 'switch', 'label': 'Replace subtitle files already there', 'note': '', 'enabled': true, 'value': false},
         ],
         'actions': [
-          {'key': 'start', 'label': 'Start', 'icon': 'play', 'note': '', 'enabled': true, 'primary': true, 'danger': false, 'confirm': '', 'pick': '', 'extensions': [], 'items': false},
-          {'key': 'rip_selected', 'label': 'Rip selected titles', 'icon': '', 'note': 'Choose titles first.', 'enabled': false, 'primary': false, 'danger': false, 'confirm': '', 'pick': '', 'extensions': [], 'items': true},
-          {'key': 'rip_main', 'label': 'Rip main feature', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': false, 'confirm': '', 'pick': '', 'extensions': [], 'items': false},
-          {'key': 'rip_all', 'label': 'Rip all titles', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': false, 'confirm': '', 'pick': '', 'extensions': [], 'items': false},
-          {'key': 'read', 'label': 'Read disc', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': false, 'confirm': '', 'pick': '', 'extensions': [], 'items': false},
-          {'key': 'drives', 'label': 'Look for drives', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': false, 'confirm': '', 'pick': '', 'extensions': [], 'items': false},
-          {'key': 'add', 'label': 'Add ISO files', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': false, 'confirm': '', 'pick': 'files', 'extensions': ['iso'], 'items': false},
-          {'key': 'clear', 'label': 'Clear queue', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': true, 'confirm': 'Clear the queue there?', 'pick': '', 'extensions': [], 'items': false},
+          {'key': 'add', 'label': 'Add videos', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': false, 'confirm': '', 'pick': 'files', 'extensions': ['mkv', 'mp4', 'm4v', 'm2ts'], 'items': false},
+          {'key': 'addFolder', 'label': 'Add folder', 'icon': '', 'note': 'A Blu-ray folder, or a folder of videos', 'enabled': true, 'primary': false, 'danger': false, 'confirm': '', 'pick': 'folder', 'extensions': [], 'items': false},
+          {'key': 'start', 'label': 'Read subtitles', 'icon': '', 'note': '', 'enabled': false, 'primary': true, 'danger': false, 'confirm': '', 'pick': '', 'extensions': [], 'items': false},
+          {'key': 'remove', 'label': 'Remove', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': false, 'confirm': '', 'pick': '', 'extensions': [], 'items': true},
+          {'key': 'clear', 'label': 'Clear', 'icon': '', 'note': '', 'enabled': true, 'primary': false, 'danger': false, 'confirm': "Remove every video from Subtext's list? No files are deleted.", 'pick': '', 'extensions': [], 'items': false},
         ],
-      },
-      {
-        'id': 'subtext', 'name': 'Subtext', 'icon': 'plugin-subtext', 'color': '#ea6a1f', 'open': true, 'remote': true,
-        'activity': ['/plugins/subtext', 'subtext'], 'summary': 'Idle', 'items': [], 'settings': [], 'actions': [],
       },
       {
         'id': 'courier', 'name': 'Courier', 'icon': 'server', 'color': '#7e47d8', 'open': true, 'remote': true,
@@ -152,12 +148,8 @@ final sampleStateRich = () {
         ],
       },
       {
-        'id': 'tme', 'name': 'TME', 'icon': 'plugin-tme', 'color': '#1fb85a', 'open': true, 'remote': true,
-        'activity': ['/plugins/tme', 'tme'], 'summary': 'Idle', 'items': [], 'settings': [], 'actions': [],
-      },
-      {
-        'id': 'animatch', 'name': 'AniMatch', 'icon': 'plugin-animatch', 'color': '#e9407a', 'open': false, 'remote': false,
-        'activity': ['/plugins/animatch', 'animatch'], 'summary': '', 'items': [], 'settings': [], 'actions': [],
+        'id': 'animematch', 'name': 'AniMatch', 'icon': 'plugin-animematch', 'color': '#e9407a', 'open': false, 'remote': false,
+        'activity': ['/plugins/animematch', 'animematch'], 'summary': '', 'items': [], 'settings': [], 'actions': [],
       },
     ],
   };
@@ -168,15 +160,15 @@ final sampleListing = {
   'ok': true,
   'message': '',
   'listing': {
-    'path': '/home/me/Rips',
+    'path': '/home/me/Videos',
     'parent': '/home/me',
     'folders': [
-      {'name': 'Extras', 'path': '/home/me/Rips/Extras'},
-      {'name': 'Season 1', 'path': '/home/me/Rips/Season 1'},
+      {'name': 'Extras', 'path': '/home/me/Videos/Extras'},
+      {'name': 'Season 1', 'path': '/home/me/Videos/Season 1'},
     ],
     'files': [
-      {'name': 'THE_MATRIX.iso', 'path': '/home/me/Rips/THE_MATRIX.iso', 'size': 41875931136},
-      {'name': 'BLADE_RUNNER.iso', 'path': '/home/me/Rips/BLADE_RUNNER.iso', 'size': 38654705664},
+      {'name': 'Firefly.S01E04.mkv', 'path': '/home/me/Videos/Firefly.S01E04.mkv', 'size': 4187593113},
+      {'name': 'Serenity (2005).mkv', 'path': '/home/me/Videos/Serenity (2005).mkv', 'size': 23865470566},
     ],
     'more': false,
   },
@@ -251,3 +243,28 @@ final sampleReview = {
     ],
   },
 };
+
+/// What batch_rename_preview answers for two files with a counter pattern.
+Map<String, Object?> sampleRenamePreview(Map<String, Object?> asked) {
+  final items = (asked['items'] as List).cast<String>();
+  final pattern = (asked['pattern'] as String?) ?? '';
+  final rows = [
+    for (final (index, id) in items.indexed)
+      {
+        'id': id,
+        'original': id.split('/').last,
+        'target': pattern.isEmpty ? '' : '${pattern.replaceAll(RegExp(r'<Inc Nr:\d+>'), (index + 2).toString().padLeft(2, '0'))}.mkv',
+        'subtitles': index == 0 && pattern.isNotEmpty
+            ? [{'from': 'Firefly.S01E02.en.srt', 'to': '${pattern.replaceAll(RegExp(r'<Inc Nr:\d+>'), '02')}.en.srt'}]
+            : [],
+      },
+  ];
+  return {
+    'ok': true,
+    'message': '',
+    'preview': {
+      'ready': pattern.isNotEmpty, 'problem': pattern.isEmpty ? 'Enter a filename pattern.' : '', 'rows': rows, 'subtitles': true,
+      'suggestion': {'pattern': 'Firefly - S01E<Inc Nr:02>', 'start': 2},
+    },
+  };
+}

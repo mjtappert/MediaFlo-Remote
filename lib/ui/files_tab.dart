@@ -7,6 +7,7 @@ import '../theme/mf_colors.dart';
 import '../theme/widgets.dart';
 import 'common.dart';
 import 'file_page.dart';
+import 'rename_page.dart';
 import 'review_page.dart';
 import 'words.dart';
 
@@ -61,6 +62,7 @@ class _FilesTabState extends State<FilesTab> {
                   onPressed: usable ? () => _matchMenu(button, connection, chosen) : null,
                 ),
               ),
+              MfButton(label: Words.batchRename, icon: 'rename', tip: Words.batchRenameTip, onPressed: usable ? () => _rename(connection, chosen, items) : null),
               MfButton(label: Words.remove, icon: 'remove', tip: Words.removeTip, onPressed: usable ? () => _remove(connection, chosen) : null),
               MfButton(label: Words.apply, icon: 'check', tip: Words.applyTip, primary: true, onPressed: usable ? () => _apply(connection, chosen) : null),
             ]),
@@ -115,6 +117,19 @@ class _FilesTabState extends State<FilesTab> {
       );
       if (used == true) setState(_chosen.clear);
     }
+  }
+
+  Future<void> _rename(RemoteConnection connection, List<String> ids, List<FileItem> items) async {
+    final renamed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChangeNotifierProvider.value(
+          value: connection,
+          child: RenamePage(items: ids, names: {for (final item in items) item.id: item.name}),
+        ),
+      ),
+    );
+    if (renamed == true) setState(_chosen.clear);
   }
 
   Future<void> _apply(RemoteConnection connection, List<String> ids) async {

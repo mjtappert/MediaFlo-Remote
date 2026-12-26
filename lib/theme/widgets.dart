@@ -300,7 +300,8 @@ class MfTabStrip extends StatelessWidget {
     return Container(
       height: 50,
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.border))),
-      child: Row(children: [
+      // Each tab takes the strip's full height, so its underline sits on the rule, clear of the name and count.
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (var i = 0; i < tabs.length; i++)
           _sized(
             Semantics(

@@ -207,6 +207,14 @@ void main() {
     });
   });
 
+  test('the file page uses what the computer says each card shows, and how many files there are', () {
+    final details = FileDetails({'summaries': {'metadata': '9 of 13 fields change'}});
+    expect(details.summaryFor('metadata'), '9 of 13 fields change');
+    expect(FileDetails({}).summaryFor('metadata'), isNull);
+    final state = RemoteState.fromJson({'api': 1, 'items': [], 'itemTotal': 1200});
+    expect(state.itemTotal, 1200);
+  });
+
   group('ComputerStore', () {
     test('saves, reloads, selects and removes computers', () async {
       final storage = MemoryStorage();

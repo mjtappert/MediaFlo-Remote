@@ -23,6 +23,7 @@ class RemoteState {
     required this.plugins,
     required this.panels,
     required this.places,
+    this.itemTotal = 0,
   });
 
   final int api;
@@ -39,6 +40,9 @@ class RemoteState {
   final List<PluginPanel> panels;
   final List<Place> places;
 
+  /// How many files are in the queue there; MediaFlo 1.18.3 and later list only the first few hundred in [items].
+  final int itemTotal;
+
   factory RemoteState.fromJson(Map<String, dynamic> j) => RemoteState(
         api: (_num(j['api']) ?? 0).toInt(),
         name: _str(j['name']),
@@ -53,6 +57,7 @@ class RemoteState {
         plugins: _list(j['plugins'], PluginActivity.fromJson),
         panels: _list(j['panels'], PluginPanel.fromJson),
         places: _list(j['places'], Place.fromJson),
+        itemTotal: (_num(j['itemTotal']) ?? 0).toInt(),
       );
 }
 
@@ -533,6 +538,9 @@ class FileDetails {
   /// The show's or movie's poster, as a public image address (MediaFlo 1.18.1 and later); "" when none is known yet.
   String get poster => _str(j['poster']);
   bool get canGrabFrame => _bool(frame['available']);
+
+  /// What each card says while folded, as that computer words it (MediaFlo 1.18.3 and later); null before.
+  String? summaryFor(String card) => j['summaries'] is Map ? _str((j['summaries'] as Map)[card]) : null;
   bool get grabbingFrame => _bool(frame['running']);
   String get summary => _str(j['summary']);
   List<Map<String, dynamic>> get steps => _list(j['steps'], (e) => e);

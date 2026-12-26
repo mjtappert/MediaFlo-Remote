@@ -192,6 +192,7 @@ class Words {
   static String fileCount(int n) => n == 1 ? '1 file' : '$n files';
   static String chooseFiles(int n) => '${fileCount(n)} · tick files to match, rename, remove, or apply them';
   static String selected(int n) => '$n selected';
+  static String firstFiles(int shown, int total) => 'The first $shown of $total files · tick files to match, rename, remove, or apply them';
   static String titleFor(String name, String version) => '$name · MediaFlo $version';
 
   // Form problems.

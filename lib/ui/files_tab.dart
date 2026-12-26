@@ -49,7 +49,7 @@ class _FilesTabState extends State<FilesTab> {
                   if (on) _chosen.addAll([for (final i in items) if (!i.locked) i.id]);
                 }),
               ),
-              Expanded(child: Muted(chosen.isNotEmpty ? Words.selected(chosen.length) : Words.chooseFiles(items.length), maxLines: 2)),
+              Expanded(child: Muted(chosen.isNotEmpty ? Words.selected(chosen.length) : (state.itemTotal > items.length ? Words.firstFiles(items.length, state.itemTotal) : Words.chooseFiles(items.length)), maxLines: 2)),
             ]),
             const SizedBox(height: 4),
             const SizedBox(height: 10),

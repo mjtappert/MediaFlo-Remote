@@ -71,6 +71,8 @@ ThemeData buildMfTheme(MfColors c, {List<String>? fontFallback}) {
     popupMenuTheme: PopupMenuThemeData(
       color: c.field,
       surfaceTintColor: Colors.transparent,
+      elevation: 3,
+      shadowColor: Colors.black.withValues(alpha: c.dark ? 0.18 : 0.10),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(MfRadius.menu),
         side: BorderSide(color: c.border),

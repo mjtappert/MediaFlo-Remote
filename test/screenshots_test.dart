@@ -150,13 +150,21 @@ void main() {
 
     testWidgets('add computer $suffix', (tester) async {
       await _app(tester, mode);
-      await tester.tap(find.byTooltip('Add computer'));
+      await tester.tap(find.text('Media server').first);
+      await _settle(tester);
+      await tester.tap(find.text('Add computer'));
       await _save(tester, '5-add-$suffix');
     });
 
     testWidgets('no computer $suffix', (tester) async {
       await _app(tester, mode, withComputer: false);
       await _save(tester, '6-empty-$suffix');
+    });
+
+    testWidgets('computer menu $suffix', (tester) async {
+      await _app(tester, mode);
+      await tester.tap(find.text('Media server').first);
+      await _save(tester, '0-computers-$suffix');
     });
 
     testWidgets('app settings $suffix', (tester) async {

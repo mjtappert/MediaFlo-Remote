@@ -256,7 +256,7 @@ class MfTabStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.mf;
     return Container(
-      height: 44,
+      height: 50,
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.border))),
       child: Row(children: [
         for (var i = 0; i < tabs.length; i++)
@@ -289,7 +289,7 @@ class MfTabStrip extends StatelessWidget {
                   ])),
                   if (i == index)
                     Positioned(
-                      bottom: 0,
+                      bottom: -1,
                       left: 6,
                       right: 6,
                       child: Container(height: 3, decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(2))),
@@ -569,6 +569,82 @@ class MfStepper extends StatelessWidget {
             child: Text('$value${suffix.isEmpty ? '' : ' $suffix'}', textAlign: TextAlign.center, style: TextStyle(color: c.text, fontSize: 14)),
           ),
           step('+', 1, 'More'),
+        ]),
+      ),
+    );
+  }
+}
+
+/// A row that scrolls sideways when it does not fit, fading out at an edge that has more beyond it, so it is plain
+/// there is more to see.
+class MfFadingRow extends StatefulWidget {
+  const MfFadingRow({super.key, required this.children, this.spacing = 6});
+  final List<Widget> children;
+  final double spacing;
+
+  @override
+  State<MfFadingRow> createState() => _MfFadingRowState();
+}
+
+class _MfFadingRowState extends State<MfFadingRow> {
+  final _controller = ScrollController();
+  bool _before = false;
+  bool _after = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_update);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _update());
+  }
+
+  @override
+  void didUpdateWidget(MfFadingRow old) {
+    super.didUpdateWidget(old);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _update());
+  }
+
+  void _update() {
+    if (!mounted || !_controller.hasClients) return;
+    final p = _controller.position;
+    final before = p.pixels > 1;
+    final after = p.pixels < p.maxScrollExtent - 1;
+    if (before != _before || after != _after) {
+      setState(() {
+        _before = before;
+        _after = after;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const fade = 0.12;
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (bounds) => LinearGradient(
+        colors: [
+          _before ? Colors.transparent : Colors.black,
+          Colors.black,
+          Colors.black,
+          _after ? Colors.transparent : Colors.black,
+        ],
+        stops: const [0, fade, 1 - fade, 1],
+      ).createShader(bounds),
+      child: SingleChildScrollView(
+        controller: _controller,
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          for (var i = 0; i < widget.children.length; i++) ...[
+            if (i > 0) SizedBox(width: widget.spacing),
+            widget.children[i],
+          ],
         ]),
       ),
     );

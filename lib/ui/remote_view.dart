@@ -89,6 +89,7 @@ class _RemoteViewState extends State<RemoteView> with WidgetsBindingObserver {
                 onChanged: (i) => setState(() => _tab = i),
               ),
             ),
+            const SizedBox(height: 4),
             Expanded(child: IndexedStack(index: _tab, children: const [AutomationTab(), FilesTab(), PluginsTab()])),
           ],
         ]);
@@ -127,7 +128,8 @@ class _NotConnected extends StatelessWidget {
 void editComputer(BuildContext context, Computer computer) =>
     Navigator.push(context, MaterialPageRoute(builder: (_) => AddComputerPage(existing: computer)));
 
-/// Who the computer is and whether it answers, with Refresh and the computer's menu.
+/// Who the computer is and whether it answers, with Refresh and the computer's menu. Tapping its name opens the list
+/// of computers, so switching between them takes one line instead of a row of chips.
 class _Header extends StatelessWidget {
   const _Header({required this.computer, required this.connection});
   final Computer computer;
@@ -139,24 +141,54 @@ class _Header extends StatelessWidget {
     final state = connection.state;
     final error = connection.error;
     final where = '${computer.address}:${computer.port}';
-    final title = state == null ? computer.name : Words.titleFor(state.name, state.version);
-    // The phone keeps showing the last state through a dropped connection, and says why it is stale.
-    final subtitle = error != null && state != null ? error.message : (state != null && state.message.isNotEmpty ? state.message : where);
+    final String subtitle;
+    if (error != null && state != null) {
+      // The phone keeps showing the last state through a dropped connection, and says why it is stale.
+      subtitle = error.message;
+    } else if (state != null) {
+      subtitle = ['MediaFlo ${state.version}', if (state.message.isNotEmpty) state.message].join('  ·  ');
+    } else {
+      subtitle = where;
+    }
     final level = error != null ? 'red' : state != null ? 'ready' : 'orange';
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+      padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
       decoration: BoxDecoration(color: c.panel, borderRadius: BorderRadius.circular(12), border: Border.all(color: c.border)),
       child: Row(children: [
-        MfStatusDot(level: level, pulse: state == null && error == null, size: 10),
-        const SizedBox(width: 12),
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.text, fontSize: 15, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 2),
-            Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 12)),
-          ]),
+          child: Semantics(
+            button: true,
+            label: '${computer.name}. $subtitle',
+            hint: 'Choose another computer',
+            excludeSemantics: true,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(9),
+              onTap: () => showComputerMenu(context),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
+                child: Row(children: [
+                  MfStatusDot(level: level, pulse: state == null && error == null, size: 10),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        Flexible(
+                          child: Text(computer.name,
+                              maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.text, fontSize: 15, fontWeight: FontWeight.w600)),
+                        ),
+                        const SizedBox(width: 6),
+                        MfChevron(color: c.muted, size: 14),
+                      ]),
+                      const SizedBox(height: 2),
+                      Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 12)),
+                    ]),
+                  ),
+                ]),
+              ),
+            ),
+          ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: 4),
         MfButton(icon: 'search', tip: Words.refreshTip, onPressed: connection.refresh),
         const SizedBox(width: 6),
         PopupMenuButton<String>(
@@ -188,5 +220,56 @@ class _Header extends StatelessWidget {
     } else if (await confirm(context, Words.removeComputer(computer.name), title: Words.removeComputerTitle, ok: 'Remove', danger: true)) {
       if (context.mounted) await context.read<ComputerStore>().remove(computer.id);
     }
+  }
+}
+
+/// The computers as a menu under the header card, as wide as the card: the chosen one ticked, then Add computer.
+Future<void> showComputerMenu(BuildContext context) async {
+  final c = context.mf;
+  final store = context.read<ComputerStore>();
+  final box = context.findRenderObject()! as RenderBox;
+  final card = box.paintBounds;
+  final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
+  final topLeft = box.localToGlobal(card.bottomLeft + const Offset(0, 6), ancestor: overlay);
+  final width = card.width;
+  final current = store.selected?.id;
+  final choice = await showMenu<String>(
+    context: context,
+    position: RelativeRect.fromLTRB(topLeft.dx, topLeft.dy, overlay.size.width - topLeft.dx - width, 0),
+    constraints: BoxConstraints.tightFor(width: width),
+    items: [
+      for (final computer in store.computers)
+        PopupMenuItem(
+          value: computer.id,
+          height: 52,
+          child: Row(children: [
+            MfStatusDot(level: computer.id == current ? 'ready' : 'muted'),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(computer.name,
+                    style: TextStyle(color: c.text, fontSize: 14, fontWeight: computer.id == current ? FontWeight.w600 : FontWeight.w400)),
+                Text('${computer.address}:${computer.port}', style: TextStyle(color: c.muted, fontSize: 11.5)),
+              ]),
+            ),
+            if (computer.id == current) MfIcon('check', color: c.accent, size: 16),
+          ]),
+        ),
+      const PopupMenuDivider(),
+      PopupMenuItem(
+        value: '',
+        child: Row(children: [
+          MfIcon('add', color: c.text, size: 16),
+          const SizedBox(width: 12),
+          Text(Words.add, style: TextStyle(color: c.text, fontSize: 14, fontWeight: FontWeight.w600)),
+        ]),
+      ),
+    ],
+  );
+  if (choice == null || !context.mounted) return;
+  if (choice.isEmpty) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const AddComputerPage()));
+  } else {
+    await store.select(choice);
   }
 }

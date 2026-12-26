@@ -29,7 +29,7 @@ class HomePage extends StatelessWidget {
       body: SafeArea(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 12, 0),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: Row(children: [
               MfIcon('remote', color: c.accent, size: 22),
               const SizedBox(width: 12),
@@ -40,19 +40,6 @@ class HomePage extends StatelessWidget {
                 ),
               ),
               MfButton(icon: 'settings', tip: Words.appSettings, onPressed: () => showAppSettings(context)),
-            ]),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(
-                child: Wrap(spacing: 6, runSpacing: 6, children: [
-                  for (final computer in store.computers)
-                    MfChip(computer.name, selected: computer.id == selected?.id, onTap: () => store.select(computer.id)),
-                ]),
-              ),
-              const SizedBox(width: 8),
-              MfButton(icon: 'add', tip: Words.add, onPressed: () => _add(context)),
             ]),
           ),
           const SizedBox(height: 14),

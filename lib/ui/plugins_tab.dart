@@ -48,7 +48,7 @@ class _PluginsTabState extends State<PluginsTab> {
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           if (panels.length > 1) ...[
-            Wrap(spacing: 6, runSpacing: 6, children: [
+            MfFadingRow(children: [
               for (final p in panels)
                 _PluginChip(
                   panel: p,
@@ -60,7 +60,9 @@ class _PluginsTabState extends State<PluginsTab> {
                   }),
                 ),
             ]),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
+            Divider(color: context.mf.border, height: 1),
+            const SizedBox(height: 16),
           ],
           if (panel != null) ...[
             _heading(context, panel, activity),
@@ -132,7 +134,7 @@ class _PluginsTabState extends State<PluginsTab> {
         const SizedBox(height: 12),
         MfCard(
           title: Words.pluginSettings,
-          child: Column(children: [
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             for (final s in panel.settings)
               _SettingRow(
                 key: ValueKey(s.key),

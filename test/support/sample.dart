@@ -122,6 +122,14 @@ final sampleStateRich = () {
         'activity': ['/plugins/subtext', 'subtext'], 'summary': 'Idle', 'items': [], 'settings': [], 'actions': [],
       },
       {
+        'id': 'courier', 'name': 'Courier', 'icon': 'export', 'color': '#2ea043', 'open': true, 'remote': true,
+        'activity': ['/plugins/courier', 'courier'], 'summary': '2 uploads waiting', 'items': [], 'settings': [], 'actions': [],
+      },
+      {
+        'id': 'encoder', 'name': 'Encoder', 'icon': 'bolt', 'color': '#d6aa14', 'open': true, 'remote': true,
+        'activity': ['/plugins/encoder', 'encoder'], 'summary': 'Idle', 'items': [], 'settings': [], 'actions': [],
+      },
+      {
         'id': 'animatch', 'name': 'AniMatch', 'icon': 'search', 'color': '#e0457b', 'open': false, 'remote': false,
         'activity': ['/plugins/animatch', 'animatch'], 'summary': '', 'items': [], 'settings': [], 'actions': [],
       },

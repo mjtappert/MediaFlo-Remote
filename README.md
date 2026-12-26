@@ -4,7 +4,7 @@ See and control [MediaFlo](https://github.com/mjtappert/MediaFlo) on your comput
 Tailscale or on your local network. It does what the MediaFlo Remote window does on the desktop:
 
 - Follow and run automation: see what it set aside and why, run it now, pause it, or try a waiting file again.
-- Work the file list: match files, see where each match came from (such as TMDB) and how sure it is, review the
+- Work the file queue: match files, see where each match came from (such as TMDB) and how sure it is, review the
   matches that need a look and pick the right one, and apply or remove files.
 - Open one file to see its show's or movie's poster and what applying will do (the move, the tags, the artwork, the
   subtitles), search again, choose a different result, change the new name, artwork, or subtitles, grab a frame from
@@ -19,9 +19,9 @@ Get it from the [releases page](https://github.com/mjtappert/MediaFlo-Remote/rel
 
 ## Screenshots
 
-| Automation | File list | One file |
+| Automation | File queue | One file |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/automation-dark.png" width="260" alt="Automation tab"> | <img src="docs/screenshots/file-list-dark.png" width="260" alt="File list with matches and their source"> | <img src="docs/screenshots/file-dark.png" width="260" alt="One file's match and what applying will do"> |
+| <img src="docs/screenshots/automation-dark.png" width="260" alt="Automation tab"> | <img src="docs/screenshots/file-list-dark.png" width="260" alt="File queue with matches and their source"> | <img src="docs/screenshots/file-dark.png" width="260" alt="One file's match and what applying will do"> |
 
 | Search again | Review matches | Batch rename |
 | :---: | :---: | :---: |
@@ -37,7 +37,7 @@ Get it from the [releases page](https://github.com/mjtappert/MediaFlo-Remote/rel
 
 | Computers | Settings | Light theme |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/computers-dark.png" width="260" alt="Switching computers"> | <img src="docs/screenshots/settings-dark.png" width="260" alt="Settings and About"> | <img src="docs/screenshots/file-list-light.png" width="260" alt="File list in the light theme"> |
+| <img src="docs/screenshots/computers-dark.png" width="260" alt="Switching computers"> | <img src="docs/screenshots/settings-dark.png" width="260" alt="Settings and About"> | <img src="docs/screenshots/file-list-light.png" width="260" alt="File queue in the light theme"> |
 
 Every screen also comes in the light theme (`docs/screenshots/*-light.png`). The app follows the device's light or
 dark setting unless you pick one in Settings.

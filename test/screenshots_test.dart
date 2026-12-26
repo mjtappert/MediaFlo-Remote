@@ -124,7 +124,7 @@ void main() {
 
     testWidgets('file list $suffix', (tester) async {
       await _app(tester, mode);
-      await tester.tap(find.textContaining('File list'));
+      await tester.tap(find.textContaining('File queue'));
       await _settle(tester);
       await tester.tap(find.byType(Checkbox).at(1));
       await tester.pump();
@@ -135,7 +135,7 @@ void main() {
     testWidgets('apply asks before replacing $suffix', (tester) async {
       applied.clear();
       await _app(tester, mode);
-      await tester.tap(find.textContaining('File list'));
+      await tester.tap(find.textContaining('File queue'));
       await _settle(tester);
       await tester.tap(find.byType(Checkbox).at(1));
       await tester.pump();
@@ -151,7 +151,7 @@ void main() {
 
     testWidgets('file list icons only $suffix', (tester) async {
       await _app(tester, mode, labels: ButtonLabels.icons);
-      await tester.tap(find.textContaining('File list'));
+      await tester.tap(find.textContaining('File queue'));
       await _settle(tester);
       await tester.tap(find.byType(Checkbox).at(1));
       await _save(tester, '2-files-icons-$suffix');
@@ -217,7 +217,7 @@ void main() {
 
     testWidgets('adaptive $suffix', (tester) async {
       await _app(tester, mode, labels: ButtonLabels.adaptive);
-      await tester.tap(find.textContaining('File list'));
+      await tester.tap(find.textContaining('File queue'));
       await _save(tester, '11-adaptive-$suffix');
     });
 
@@ -234,7 +234,7 @@ void main() {
 
     testWidgets('file page $suffix', (tester) async {
       await _app(tester, mode);
-      await tester.tap(find.textContaining('File list'));
+      await tester.tap(find.textContaining('File queue'));
       await _settle(tester);
       await tester.tap(find.text('Firefly - S01E02 - The Train Job.mkv'));
       await _save(tester, '15-file-$suffix');
@@ -275,7 +275,7 @@ void main() {
 
     testWidgets('review matches $suffix', (tester) async {
       await _app(tester, mode);
-      await tester.tap(find.textContaining('File list'));
+      await tester.tap(find.textContaining('File queue'));
       await _settle(tester);
       await tester.tap(find.byType(Checkbox).at(3));
       await tester.tap(find.byType(Checkbox).at(4));
@@ -290,7 +290,7 @@ void main() {
 
     testWidgets('batch rename $suffix', (tester) async {
       await _app(tester, mode);
-      await tester.tap(find.textContaining('File list'));
+      await tester.tap(find.textContaining('File queue'));
       await _settle(tester);
       await tester.tap(find.byType(Checkbox).at(1));
       await tester.tap(find.byType(Checkbox).at(2));

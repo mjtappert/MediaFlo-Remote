@@ -25,7 +25,7 @@ class Words {
   static const save = 'Save and connect';
   static const cancel = 'Cancel';
   static const automation = 'Automation';
-  static const files = 'File list';
+  static const files = 'File queue';
   static const plugins = 'Plugins';
   static const run = 'Run now';
   static const retry = 'Look again';
@@ -37,7 +37,7 @@ class Words {
   static const tryNowTip = 'Skip the waiting period for this file once. Only if it has finished copying or downloading.';
   static const noLooksTitle = 'No looks yet';
   static const noLooks = 'Each look that finds new files is listed here.';
-  static const noFilesTitle = 'The file list there is empty';
+  static const noFilesTitle = 'The file queue there is empty';
   static const noFiles = 'Files added to MediaFlo on that computer are listed here, to match and apply from this one.';
   static const noPanelsTitle = 'No plugins to control';
   static const noPanels =

@@ -24,6 +24,9 @@ class ReviewPage extends StatefulWidget {
 class _ReviewPageState extends State<ReviewPage> {
   Map<String, dynamic>? _review;
   final Map<String, int> _chosen = {};
+
+  /// The files whose result was chosen by hand, which later answers leave alone.
+  final Set<String> _picked = {};
   String _problem = '';
   Timer? _poll;
 
@@ -60,8 +63,11 @@ class _ReviewPageState extends State<ReviewPage> {
       setState(() {
         _review = Map<String, dynamic>.from(review);
         for (final row in _rows) {
-          // The best result is chosen for each file until another is.
-          _chosen.putIfAbsent(str(row['id']), () => (row['results'] is List && (row['results'] as List).isNotEmpty) ? 0 : -1);
+          // The best result is chosen for each file once its results are in, until another is chosen by hand; a
+          // file still being searched has none yet.
+          final id = str(row['id']);
+          final found = row['results'] is List && (row['results'] as List).isNotEmpty;
+          if (!_picked.contains(id)) _chosen[id] = found ? whole((row['results'] as List).first is Map ? ((row['results'] as List).first as Map)['index'] : 0) : -1;
         }
       });
       if (!flag(_review!['running'])) _poll?.cancel();
@@ -173,7 +179,12 @@ class _ReviewPageState extends State<ReviewPage> {
                         ]),
                       ),
                   ], minWidth: 300);
-                  if (picked != null) setState(() => _chosen[id] = picked);
+                  if (picked != null) {
+                    setState(() {
+                      _chosen[id] = picked;
+                      _picked.add(id);
+                    });
+                  }
                 },
               ),
           ]),

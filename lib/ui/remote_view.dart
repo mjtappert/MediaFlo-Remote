@@ -17,7 +17,7 @@ import 'plugins_tab.dart';
 import 'words.dart';
 
 /// One computer, as the desktop's Remote MediaFlo shows it: what the last action said, who the computer is and whether
-/// it answers, then its Automation, File list and Plugins. Asks for its state while the app is in front.
+/// it answers, then its Automation, File queue and Plugins. Asks for its state while the app is in front.
 class RemoteView extends StatefulWidget {
   const RemoteView({super.key, required this.computer, this.connection});
   final Computer computer;

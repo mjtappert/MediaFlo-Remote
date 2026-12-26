@@ -203,6 +203,12 @@ final sampleFileDetails = {
     'summary': 'Move · 6 tags · Artwork · 1 subtitle',
     'poster': samplePoster,
     'frame': {'available': true, 'running': false},
+    'serverArt': [
+      {'key': 'show', 'name': 'Show poster', 'on': true, 'servers': 'Plex', 'purpose': '', 'where': 'Firefly (2002)/poster.jpg'},
+      {'key': 'season', 'name': 'Season 1 poster', 'on': true, 'servers': 'Plex', 'purpose': '', 'where': 'Season 01/Season01.jpg'},
+      {'key': 'background', 'name': 'Background', 'on': false, 'servers': 'Plex, Jellyfin, Kodi', 'purpose': '', 'where': 'Firefly (2002)/fanart.jpg'},
+      {'key': 'logo', 'name': 'Clear logo', 'on': false, 'servers': 'Plex, Jellyfin, Kodi', 'purpose': '', 'where': 'Firefly (2002)/clearlogo.png'},
+    ],
     'fields': [
       {'key': 'title', 'label': 'Title', 'value': 'The Train Job', 'existing': 'Firefly.S01E02', 'changed': true, 'locked': false},
       {'key': 'date', 'label': 'Release date', 'value': '2002-09-20', 'existing': '', 'changed': true, 'locked': false},
@@ -288,4 +294,18 @@ final sampleFrame = {
   'ok': true,
   'message': '',
   'frame': {'duration': 2652.4, 'seconds': 1274, 'preview': sampleStill, 'running': false, 'error': ''},
+};
+
+/// What apply answers when a file would replace one already there (MediaFlo 1.18.2 and later).
+final sampleApplyConfirm = {
+  'ok': false,
+  'message': 'Apply 1 file on Media server? It replaces what is already there:\nFirefly.S01E02.mkv replaces Firefly - S01E02 - The Train Job.mkv',
+  'confirm': {
+    'title': 'Replace files?',
+    'files': ['Firefly.S01E02.mkv replaces Firefly - S01E02 - The Train Job.mkv'],
+    'count': 1,
+    'trash': true,
+    'left': [],
+    'note': 'Replaced files go to the trash there.',
+  },
 };

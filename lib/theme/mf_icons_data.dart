@@ -24,6 +24,7 @@ const Map<String, String> mfIconDrawings = {
   'play': '<path d="M5 3.25v9.5l7.5-4.75z"/>',
   'power': '<path d="M8 2.5v5"/><path d="M4.75 4.5a4.75 4.75 0 1 0 6.5 0"/>',
   'question': '<path d="M5.2 5.5a2.85 2.85 0 1 1 4.7 2.15c-1 .82-1.9 1.15-1.9 2.6"/><path d="M8 12.5v.05"/>',
+  'refresh': '<path d="M13 8a5 5 0 1 1-1.46-3.54"/><path d="M11.54 1.5v2.96H8.58"/>',
   'remote': '<rect x="2.25" y="5.25" width="8.5" height="6" rx="1"/><path d="M4.5 13.75h4"/><path d="M10.5 2.25a3.25 3.25 0 0 1 3.25 3.25M10.5 4.25a1.25 1.25 0 0 1 1.25 1.25"/>',
   'remove': '<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>',
   'rename': '<rect x="1.75" y="5" width="9.5" height="6" rx="1"/><path d="M13.75 3v10M12.5 3h2.5M12.5 13h2.5"/>',

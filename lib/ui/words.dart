@@ -25,7 +25,7 @@ class Words {
   static const save = 'Save and connect';
   static const cancel = 'Cancel';
   static const automation = 'Automation';
-  static const files = 'File list';
+  static const files = 'File queue';
   static const plugins = 'Plugins';
   static const run = 'Run now';
   static const retry = 'Look again';
@@ -37,7 +37,7 @@ class Words {
   static const tryNowTip = 'Skip the waiting period for this file once. Only if it has finished copying or downloading.';
   static const noLooksTitle = 'No looks yet';
   static const noLooks = 'Each look that finds new files is listed here.';
-  static const noFilesTitle = 'The file list there is empty';
+  static const noFilesTitle = 'The file queue there is empty';
   static const noFiles = 'Files added to MediaFlo on that computer are listed here, to match and apply from this one.';
   static const noPanelsTitle = 'No plugins to control';
   static const noPanels =
@@ -154,6 +154,16 @@ class Words {
   static const useFrame = 'Use this frame';
   static const takingFrame = 'Taking the full-quality frame…';
   static const noPoster = 'No poster';
+  static const viaLocal = 'local network';
+  static const serverArtSection = 'Media server artwork';
+  static const serverArtHint =
+      'Saved beside the files when they are applied, for media servers such as Plex. These are the choices in Settings → Artwork there, for every file.';
+  static String serverArtSaved(int on, int total) => '$on of $total saved';
+  static const replaceTitle = 'Replace files?';
+  static const replace = 'Replace';
+  static const nothingApplied = 'Nothing was applied.';
+  static String andMore(int n) => 'and $n more';
+  static const viaTailscale = 'Tailscale';
   static const position = 'Moment in the video';
   static const placesTip = 'Go to the home folder, a watched folder, or a drive there';
   static const browseTip = 'Choose the folder from the ones the plugin can see there';

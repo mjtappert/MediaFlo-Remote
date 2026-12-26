@@ -136,6 +136,7 @@ class _FilePageState extends State<FilePage> {
                     _nameCard(c, details),
                     if (!details.sidecar && details.fields.isNotEmpty) ...[const SizedBox(height: 10), _metadata(c, details)],
                     if (!details.sidecar) ...[const SizedBox(height: 10), _artwork(c, details)],
+                    if (details.serverArt.isNotEmpty) ...[const SizedBox(height: 10), _serverArt(c, details)],
                     if (!details.sidecar) ...[const SizedBox(height: 10), _subtitles(c, details)],
                   ],
                 ),
@@ -181,11 +182,8 @@ class _FilePageState extends State<FilePage> {
   }
 
   Future<void> _apply(FileDetails d) async {
-    final name = _connection.state?.name ?? '';
-    if (await confirm(context, Words.applyAsk(1, name), title: Words.applyTitle(name), ok: Words.apply)) {
-      await _connection.perform('apply', {'items': [widget.itemId]});
-      await _load();
-    }
+    await applyFiles(context, _connection, [widget.itemId]);
+    await _load();
   }
 
   // The match, and searching again.
@@ -564,6 +562,35 @@ class _FilePageState extends State<FilePage> {
     );
     if (used == true) await _load();
   }
+
+  // Media server artwork, as the Artwork tab's Save switches.
+
+  Widget _serverArt(MfColors c, FileDetails d) => MfFoldCard(
+        title: Words.serverArtSection,
+        summary: Words.serverArtSaved(d.serverArt.where((entry) => flag(entry['on'])).length, d.serverArt.length),
+        open: _open.contains('serverArt'),
+        onToggle: () => _toggle('serverArt'),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Muted(Words.serverArtHint),
+          const SizedBox(height: 6),
+          for (final entry in d.serverArt)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(str(entry['name']), style: TextStyle(color: c.text, fontSize: 13)),
+                    Muted([str(entry['where']), str(entry['servers'])].where((part) => part.isNotEmpty).join(' · '), size: 11, maxLines: 1),
+                  ]),
+                ),
+                MfSwitch(
+                  value: flag(entry['on']),
+                  onChanged: d.editable ? (on) => _do('server_art', {'kind': str(entry['key']), 'on': on}) : null,
+                ),
+              ]),
+            ),
+        ]),
+      );
 
   // Subtitles.
 

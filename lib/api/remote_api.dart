@@ -68,6 +68,12 @@ class RemoteApi {
   String _seen = '';
   Future<void>? _hello;
 
+  /// The address in use: the one that answered last, or the first to try.
+  String get host => computer.routes[_route % computer.routes.length];
+
+  /// Whether [host] is the computer's local network address rather than its Tailscale one.
+  bool get local => secureHost(host);
+
   /// How long an address is given before the next is tried, when there is another.
   static const _quick = Duration(seconds: 4);
 
@@ -148,7 +154,7 @@ class RemoteApi {
   /// Sends a request to the address that answered last, trying the others when it cannot be reached.
   Future<http.Response> _send(Future<http.Response> Function(http.Client client, Uri Function(String path) uri) request) async {
     final routes = computer.routes;
-    RemoteException? last;
+    final failed = <(String, RemoteException)>[];
     for (var tried = 0; tried < routes.length; tried++) {
       final index = (_route + tried) % routes.length;
       final host = routes[index];
@@ -160,11 +166,18 @@ class RemoteApi {
         _route = index;
         return response;
       } on RemoteException catch (e) {
-        last = e;
-        if (!e.tryElsewhere) rethrow;
+        if (!e.tryElsewhere) {
+          _route = index;
+          rethrow;
+        }
+        failed.add((host, e));
       }
     }
-    throw last!;
+    if (failed.length == 1) throw failed.single.$2;
+    // Say what went wrong at each address, not only at the last one tried.
+    throw RemoteException(failed.last.$2.kind, [
+      for (final (host, e) in failed) '${secureHost(host) ? 'On the local network' : 'Over Tailscale'} ($host): ${e.message}',
+    ].join('\n\n'));
   }
 
   /// Asks a local address to prove the certificate it shows is its own, by the pairing code, before the code is sent.
@@ -208,8 +221,9 @@ class RemoteApi {
           RemoteErrorKind.timeout,
           local
               ? '$name did not answer at $host on port ${computer.port}. Check that this device is on the same network, that '
-                  'local network access is on in MediaFlo\'s Settings → Remote access there and, on Windows, that Allow through '
-                  'Windows Firewall was chosen again after turning it on.'
+                  'local network access is on in MediaFlo\'s Settings → Remote access there, and that its firewall lets in port '
+                  '${computer.port} from the local network: on Windows, choose Allow through Windows Firewall again after turning '
+                  'it on; on Linux with ufw, run sudo ufw allow from <your network> to any port ${computer.port} proto tcp.'
               : '$name did not answer on port ${computer.port}. Check that Remote access is turned on there, that Tailscale is '
                   'connected on both devices and, on Windows, that Allow through Windows Firewall is chosen in MediaFlo\'s '
                   'Settings → Remote access.');

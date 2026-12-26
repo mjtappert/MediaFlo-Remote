@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../state/connection.dart';
 import '../state/theme_settings.dart';
 import '../theme/mf_colors.dart';
 import '../theme/mf_icon.dart';
@@ -323,4 +324,32 @@ class Poster extends StatelessWidget {
               : Image.network(url, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, _, _) => blank),
     );
   }
+}
+
+/// Applies [ids] there, after asking, as Apply does on the desktop. When some would replace files already there,
+/// MediaFlo 1.18.2 and later apply nothing and say which; this asks about those too, then applies them replacing
+/// what is there. True when the files were sent to be applied.
+Future<bool> applyFiles(BuildContext context, RemoteConnection connection, List<String> ids) async {
+  final name = connection.state?.name ?? '';
+  if (!await confirm(context, Words.applyAsk(ids.length, name), title: Words.applyTitle(name), ok: Words.apply)) return false;
+  connection.dismissNotice();
+  final result = await connection.run('apply', {'items': ids});
+  final ask = result.data['confirm'];
+  if (result.ok || ask is! Map) {
+    connection.tell(result.ok, result.message);
+    return result.ok;
+  }
+  if (!context.mounted) return false;
+  final files = [for (final file in (ask['files'] is List ? ask['files'] as List : const [])) if (file is String) file];
+  final note = ask['note'] is String ? ask['note'] as String : '';
+  final question = result.message.split('\n').first;
+  final details = [...files.take(12), if (files.length > 12) Words.andMore(files.length - 12), if (note.isNotEmpty) '', if (note.isNotEmpty) note];
+  final replace = await confirm(context, [question, '', ...details].join('\n'),
+      title: ask['title'] is String ? ask['title'] as String : Words.replaceTitle, ok: Words.replace, danger: true);
+  if (!replace) {
+    connection.tell(false, Words.nothingApplied);
+    return false;
+  }
+  await connection.perform('apply', {'items': ids, 'replace': true});
+  return true;
 }

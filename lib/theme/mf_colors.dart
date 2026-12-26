@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// MediaFlo's colors, derived the same way the desktop app derives them (mediaflo/theme.py and mediaflo/quick.py):
 /// a background, a foreground and an accent, with every other shade a fixed mix of those.

@@ -538,6 +538,10 @@ class FileDetails {
   List<Map<String, dynamic>> get steps => _list(j['steps'], (e) => e);
   List<Map<String, dynamic>> get fields => _list(j['fields'], (e) => e);
   List<Map<String, dynamic>> get subtitles => _list(j['subtitles'], (e) => e);
+
+  /// The Artwork tab's Save switches for media server artwork, such as show and season posters (MediaFlo 1.18.2 and
+  /// later): [{"key", "name", "on", "servers", "purpose", "where"}]. They are that computer's settings, for every file.
+  List<Map<String, dynamic>> get serverArt => _list(j['serverArt'], (e) => e);
   List<Map<String, dynamic>> get results => _list(search['results'], (e) => e);
   List<Map<String, dynamic>> get artworkChoices => _list(artworkOptions['options'], (e) => e);
   bool get searching => _bool(search['running']);

@@ -260,6 +260,14 @@ void main() {
       await _settle(tester);
       await tester.drag(find.byType(ListView).last, const Offset(0, -330));
       await _save(tester, '18-file-artwork-$suffix');
+      await tester.dragUntilVisible(find.text('Media server artwork'), find.byType(ListView).last, const Offset(0, -200));
+      await _settle(tester);
+      await tester.tap(find.text('Media server artwork'));
+      await _settle(tester);
+      await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+      await _save(tester, '18c-file-server-art-$suffix');
+      await tester.dragUntilVisible(find.text('Grab frame…'), find.byType(ListView).last, const Offset(0, 200));
+      await _settle(tester);
       await tester.tap(find.text('Grab frame…'));
       await _settle(tester);
       await _save(tester, '18b-frame-$suffix');

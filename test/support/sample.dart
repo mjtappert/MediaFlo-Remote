@@ -203,6 +203,12 @@ final sampleFileDetails = {
     'summary': 'Move · 6 tags · Artwork · 1 subtitle',
     'poster': samplePoster,
     'frame': {'available': true, 'running': false},
+    'serverArt': [
+      {'key': 'show', 'name': 'Show poster', 'on': true, 'servers': 'Plex', 'purpose': '', 'where': 'Firefly (2002)/poster.jpg'},
+      {'key': 'season', 'name': 'Season 1 poster', 'on': true, 'servers': 'Plex', 'purpose': '', 'where': 'Season 01/Season01.jpg'},
+      {'key': 'background', 'name': 'Background', 'on': false, 'servers': 'Plex, Jellyfin, Kodi', 'purpose': '', 'where': 'Firefly (2002)/fanart.jpg'},
+      {'key': 'logo', 'name': 'Clear logo', 'on': false, 'servers': 'Plex, Jellyfin, Kodi', 'purpose': '', 'where': 'Firefly (2002)/clearlogo.png'},
+    ],
     'fields': [
       {'key': 'title', 'label': 'Title', 'value': 'The Train Job', 'existing': 'Firefly.S01E02', 'changed': true, 'locked': false},
       {'key': 'date', 'label': 'Release date', 'value': '2002-09-20', 'existing': '', 'changed': true, 'locked': false},

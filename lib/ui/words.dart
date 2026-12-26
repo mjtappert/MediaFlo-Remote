@@ -155,6 +155,10 @@ class Words {
   static const takingFrame = 'Taking the full-quality frame…';
   static const noPoster = 'No poster';
   static const viaLocal = 'local network';
+  static const serverArtSection = 'Media server artwork';
+  static const serverArtHint =
+      'Saved beside the files when they are applied, for media servers such as Plex. These are the choices in Settings → Artwork there, for every file.';
+  static String serverArtSaved(int on, int total) => '$on of $total saved';
   static const replaceTitle = 'Replace files?';
   static const replace = 'Replace';
   static const nothingApplied = 'Nothing was applied.';

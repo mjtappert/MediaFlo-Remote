@@ -5,10 +5,12 @@ Tailscale or on your local network. It does what the MediaFlo Remote window does
 
 - Follow and run automation: see what it set aside and why, run it now, pause it, or try a waiting file again.
 - Work the file queue: match files, see where each match came from (such as TMDB) and how sure it is, review the
-  matches that need a look and pick the right one, and apply or remove files.
+  matches that need a look and pick the right one, and apply or remove files. When a file would replace one already
+  there, the app asks first.
 - Open one file to see its show's or movie's poster and what applying will do (the move, the tags, the artwork, the
   subtitles), search again, choose a different result, change the new name, artwork, or subtitles, grab a frame from
-  the video as its artwork, and apply just that file.
+  the video as its artwork, choose which media server artwork is saved (show and season posters, backgrounds, and the
+  rest), and apply just that file.
 - Rename a batch of files with a pattern, a counter, and the original name, previewed by that computer before
   anything is written. The rename can be undone in MediaFlo.
 - Follow and use plugins, such as Subtext reading subtitles, Courier sending files to a server and browsing its
@@ -31,6 +33,10 @@ Get it from the [releases page](https://github.com/mjtappert/MediaFlo-Remote/rel
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/file-metadata-dark.png" width="260" alt="The metadata that changes, as a table"> | <img src="docs/screenshots/file-artwork-dark.png" width="260" alt="An episode still at its own shape, with the artwork choices"> | <img src="docs/screenshots/grab-frame-dark.png" width="260" alt="Grab a frame from the video"> |
 
+| Media server artwork | Replacing a file | |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/file-server-art-dark.png" width="260" alt="Switches for show and season posters and other media server artwork"> | <img src="docs/screenshots/apply-replace-dark.png" width="260" alt="Asked before applying a file that replaces one already there"> | |
+
 | Plugins (Subtext) | Courier | Courier folders |
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/plugins-dark.png" width="260" alt="Subtext plugin"> | <img src="docs/screenshots/courier-dark.png" width="260" alt="Courier plugin"> | <img src="docs/screenshots/courier-browse-dark.png" width="260" alt="Browsing the server's folders for Courier"> |
@@ -46,7 +52,7 @@ dark setting unless you pick one in Settings.
 
 - MediaFlo 1.17.0 or later on the computer to control, with **Settings → Remote access → Let my other computers
   connect over Tailscale** turned on. Pairing by QR code needs MediaFlo 1.17.5 or later; file details, match review,
-  and batch rename need 1.18.0 or later; posters, Grab frame, and the local network need 1.18.1 or later.
+  and batch rename need 1.18.0 or later; posters, Grab frame, and the local network need 1.18.1 or later; asking before replacing a file and the media server artwork switches need 1.18.2 or later.
 - A way for the phone to reach it, either or both of:
   - [Tailscale](https://tailscale.com/) on that computer and on your phone or tablet, signed in to the same tailnet,
     to reach it from anywhere.

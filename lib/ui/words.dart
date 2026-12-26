@@ -155,6 +155,20 @@ class Words {
   static const takingFrame = 'Taking the full-quality frame…';
   static const noPoster = 'No poster';
   static const viaLocal = 'local network';
+  static const flowTitle = 'AutomationFlo';
+  static const flowTip = 'See how files move into, through, and out of MediaFlo there, with its plugins';
+  static const flowHint = 'Tap a tile to see what it does, its folders, and where it is set up.';
+  static const flowNeedsNewer = 'AutomationFlo needs MediaFlo 1.18.4 or later on that computer.';
+  static const flowMissing = 'This folder is not there';
+  static const flowByHand = 'by hand';
+  static const flowOff = 'off';
+  static String flowSetUpIn(String page) => 'Set up there in Settings, ${settingsPages[page] ?? page}';
+  static String flowSetUpInPlugin(String label) => 'Set up there: $label';
+  static const settingsPages = {
+    'general': 'General', 'file_list': 'File list', 'metadata': 'Matching & metadata', 'filenames': 'Filenames',
+    'output': 'Saving files', 'subtitles': 'Subtitles', 'artwork': 'Artwork', 'automation': 'Automation',
+    'flow': 'AutomationFlo', 'remote': 'Remote access', 'undo': 'Undo history', 'plugins': 'Plugins',
+  };
   static const serverArtSection = 'Media server artwork';
   static const serverArtHint =
       'Saved beside the files when they are applied, for media servers such as Plex. These are the choices in Settings → Artwork there, for every file.';

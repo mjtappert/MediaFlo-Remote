@@ -20,6 +20,7 @@ import 'package:mediaflo_remote/ui/common.dart';
 import 'package:mediaflo_remote/theme/widgets.dart';
 
 import 'support/sample.dart';
+import 'support/sample_flow.dart';
 
 final _frame = GlobalKey();
 
@@ -96,6 +97,7 @@ Future<void> _app(WidgetTester tester, ThemeMode mode,
           if (action == 'file_details') return _json(sampleFileDetails);
           if (action == 'files_review') return _json(sampleReview);
           if (action == 'file_frame') return _json(sampleFrame);
+          if (action == 'flow') return _json(sampleFlow);
           if (action == 'apply') {
             final body = jsonDecode(r.body) as Map;
             applied.add(body);
@@ -299,6 +301,20 @@ void main() {
       await _save(tester, '21-rename-$suffix');
       expect(find.text('Firefly - S01E02.mkv'), findsOneWidget);
       expect(find.text('Firefly - S01E03.mkv'), findsOneWidget);
+    });
+
+    testWidgets('automationflo $suffix', (tester) async {
+      await _app(tester, mode);
+      await tester.tap(find.text('AutomationFlo'));
+      await _settle(tester);
+      await _save(tester, '22-flow-$suffix');
+      await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+      await _save(tester, '22b-flow-down-$suffix');
+      await tester.drag(find.byType(ListView).last, const Offset(0, 2000));
+      await _settle(tester);
+      await tester.tap(find.text('Watch folders').first);
+      await _settle(tester);
+      await _save(tester, '22c-flow-card-$suffix');
     });
 
     testWidgets('app settings $suffix', (tester) async {

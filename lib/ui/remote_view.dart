@@ -208,7 +208,7 @@ class _Header extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 4),
-        MfButton(icon: 'search', tip: Words.refreshTip, onPressed: connection.refresh),
+        MfButton(icon: 'refresh', tip: Words.refreshTip, onPressed: connection.refresh),
         const SizedBox(width: 6),
         PopupMenuButton<String>(
           tooltip: Words.computerMenu,

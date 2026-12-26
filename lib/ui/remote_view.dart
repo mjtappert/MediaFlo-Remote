@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../api/remote_api.dart';
 import '../data/computer.dart';
 import '../data/computer_store.dart';
 import '../state/connection.dart';
@@ -29,7 +30,16 @@ class RemoteView extends StatefulWidget {
 }
 
 class _RemoteViewState extends State<RemoteView> with WidgetsBindingObserver {
-  late final RemoteConnection _connection = widget.connection ?? RemoteConnection(widget.computer);
+  late final RemoteConnection _connection = widget.connection ??
+      RemoteConnection(widget.computer, api: RemoteApi(widget.computer, onPinned: _pinned));
+
+  /// Keeps a local network computer's certificate once it has shown it knows the pairing code.
+  void _pinned(String fingerprint) {
+    final store = context.read<ComputerStore>();
+    for (final computer in store.computers) {
+      if (computer.id == widget.computer.id) store.update(computer.copyWith(fingerprint: fingerprint));
+    }
+  }
   int _tab = 0;
 
   @override

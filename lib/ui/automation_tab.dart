@@ -35,16 +35,20 @@ class _AutomationTabState extends State<AutomationTab> {
         children: [
           MfBanner(level: a.level.isEmpty ? 'muted' : a.level, title: a.headline, detail: a.details),
           const SizedBox(height: 10),
-          ButtonRow(children: [
-            MfButton(label: Words.run, icon: 'play', tip: Words.runTip, primary: true, onPressed: a.canRun ? () => connection.perform('run_automation') : null),
+          ActionGrid(
+            main: MfButton(label: Words.run, icon: 'play', tip: Words.runTip, primary: true, onPressed: a.canRun ? () => connection.perform('run_automation') : null),
+            others: [
             MfButton(
-              label: a.paused ? Words.resumeAutomation : Words.pauseAutomation,
+              label: a.paused ? Words.resumeShort : Words.pauseShort,
+              tip: a.paused ? Words.resumeAutomation : Words.pauseAutomation,
+              dense: true,
               icon: a.paused ? 'play' : 'pause',
               onPressed: a.canPause ? () => connection.perform('pause_automation', {'paused': !a.paused}) : null,
             ),
-            MfButton(label: Words.retry, icon: 'search', tip: Words.retryTip, onPressed: a.canRun ? () => connection.perform('look_again') : null),
-            MfButton(label: Words.clear, icon: 'clear', tip: Words.clearTip, onPressed: canClear ? () => connection.perform('clear_activity') : null),
-          ]),
+            MfButton(label: Words.retry, icon: 'search', tip: Words.retryTip, dense: true, onPressed: a.canRun ? () => connection.perform('look_again') : null),
+            MfButton(label: Words.clear, icon: 'clear', tip: Words.clearTip, dense: true, onPressed: canClear ? () => connection.perform('clear_activity') : null),
+            ],
+          ),
           const SizedBox(height: 10),
           MfListPanel(
             child: state.looks.isEmpty

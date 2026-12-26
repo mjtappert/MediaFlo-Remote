@@ -46,6 +46,7 @@ class Words {
   static const match = 'Match';
   static const apply = 'Apply';
   static const remove = 'Remove from list';
+  static const removeShort = 'Remove';
   static const matchTip = 'Match the selected files there with the top result, as Match all does.';
   static const applyTip =
       'Apply the selected files there. Files that would replace one already at the destination are left to do there.';
@@ -79,6 +80,7 @@ class Words {
   // One file before applying (MediaFlo 1.18.0 and later).
   static const fileTitle = 'File';
   static const batchRename = 'Batch rename…';
+  static const renameShort = 'Rename…';
   static const batchRenameTip = 'Rename the selected files there from one pattern with a counter';
   static const renameTitle = 'Rename selected files';
   static const renameSummary = 'Files are numbered in the order shown. Leave out the extension; each file keeps its own. Tags are not changed.';
@@ -119,7 +121,7 @@ class Words {
   static const saveName = 'Save name';
   static const metadataSection = 'Metadata';
   static const artworkSection = 'Artwork';
-  static const otherArtwork = 'Choose other artwork';
+  static const otherArtwork = 'Other artwork…';
   static const artworkMatch = "The match's";
   static const artworkOwn = "The file's own";
   static const artworkNone = 'None';
@@ -135,10 +137,30 @@ class Words {
   static const unchanged = 'Already in the file';
   static const willWrite = 'Will be written';
   static const locked = 'Kept as it is';
+  static const showAllFields = 'Show every field';
+  static const showChanges = 'Show only what changes';
+  static const was = 'Replaces';
+  static const keptShort = 'Kept';
+  static const noFieldChanges = 'No field changes';
+  static String fieldChanges(int changed, int total) => changed == 0 ? noFieldChanges : '$changed of $total fields change';
+  static String subtitleCount(int n) => n == 0 ? 'None' : n == 1 ? '1 subtitle' : '$n subtitles';
+  static const grabFrame = 'Grab frame…';
+  static const grabFrameTip = 'Take a frame from the video there as the artwork';
+  static const frameTitle = 'Grab a frame';
+  static const frameSummary = 'Choose a moment in the video. The frame is taken there at full resolution.';
+  static const frameLoading = 'Loading preview…';
+  static const frameBack = '−5 s';
+  static const frameForward = '+5 s';
+  static const useFrame = 'Use this frame';
+  static const takingFrame = 'Taking the full-quality frame…';
+  static const noPoster = 'No poster';
+  static const position = 'Moment in the video';
   static const placesTip = 'Go to the home folder, a watched folder, or a drive there';
   static const browseTip = 'Choose the folder from the ones the plugin can see there';
   static const pauseAutomation = 'Pause automation';
   static const resumeAutomation = 'Resume automation';
+  static const pauseShort = 'Pause';
+  static const resumeShort = 'Resume';
 
   // Confirmations, as the desktop asks them.
   static const removeComputerTitle = 'Remove computer';
@@ -158,6 +180,7 @@ class Words {
   static const stopAsk = 'Stop what this plugin is doing there? Finished files are kept.';
 
   static String fileCount(int n) => n == 1 ? '1 file' : '$n files';
+  static String chooseFiles(int n) => '${fileCount(n)} · tick files to match, rename, remove, or apply them';
   static String selected(int n) => '$n selected';
   static String titleFor(String name, String version) => '$name · MediaFlo $version';
 

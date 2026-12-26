@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.2.0+4
+version: 0.2.1+5
 
 environment:
   sdk: ^3.11.5
@@ -41,6 +41,7 @@ dependencies:
   shared_preferences: ^2.5.6
   url_launcher: ^6.3.3
   material_ui: ^1.14.0
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:
@@ -107,4 +108,6 @@ flutter_launcher_icons:
   adaptive_icon_background: assets/brand/icon-background.png
   adaptive_icon_foreground: assets/brand/icon-foreground.png
   adaptive_icon_monochrome: assets/brand/icon-foreground.png
+  # The foreground art is already sized to Android's safe zone, so the launcher adds no inset of its own.
+  adaptive_icon_foreground_inset: 0
   min_sdk_android: 24

@@ -1,13 +1,14 @@
 # MediaFlo Remote
 
 See and control [MediaFlo](https://github.com/mjtappert/MediaFlo) on your computers from your phone or tablet, over
-Tailscale. It does what the MediaFlo Remote window does on the desktop:
+Tailscale or on your local network. It does what the MediaFlo Remote window does on the desktop:
 
 - Follow and run automation: see what it set aside and why, run it now, pause it, or try a waiting file again.
 - Work the file list: match files, see where each match came from (such as TMDB) and how sure it is, review the
   matches that need a look and pick the right one, and apply or remove files.
-- Open one file to see what applying will do (the move, the tags, the artwork, the subtitles), search again, choose
-  a different result, change the new name, artwork, or subtitles, and apply just that file.
+- Open one file to see its show's or movie's poster and what applying will do (the move, the tags, the artwork, the
+  subtitles), search again, choose a different result, change the new name, artwork, or subtitles, grab a frame from
+  the video as its artwork, and apply just that file.
 - Rename a batch of files with a pattern, a counter, and the original name, previewed by that computer before
   anything is written. The rename can be undone in MediaFlo.
 - Follow and use plugins, such as Subtext reading subtitles, Courier sending files to a server and browsing its
@@ -26,6 +27,10 @@ Get it from the [releases page](https://github.com/mjtappert/MediaFlo-Remote/rel
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/file-search-dark.png" width="260" alt="Search results for one file"> | <img src="docs/screenshots/review-matches-dark.png" width="260" alt="Review matches"> | <img src="docs/screenshots/batch-rename-dark.png" width="260" alt="Batch rename with a pattern and preview"> |
 
+| Metadata | Artwork | Grab frame |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/file-metadata-dark.png" width="260" alt="The metadata that changes, as a table"> | <img src="docs/screenshots/file-artwork-dark.png" width="260" alt="An episode still at its own shape, with the artwork choices"> | <img src="docs/screenshots/grab-frame-dark.png" width="260" alt="Grab a frame from the video"> |
+
 | Plugins (Subtext) | Courier | Courier folders |
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/plugins-dark.png" width="260" alt="Subtext plugin"> | <img src="docs/screenshots/courier-dark.png" width="260" alt="Courier plugin"> | <img src="docs/screenshots/courier-browse-dark.png" width="260" alt="Browsing the server's folders for Courier"> |
@@ -41,9 +46,16 @@ dark setting unless you pick one in Settings.
 
 - MediaFlo 1.17.0 or later on the computer to control, with **Settings → Remote access → Let my other computers
   connect over Tailscale** turned on. Pairing by QR code needs MediaFlo 1.17.5 or later; file details, match review,
-  and batch rename need MediaFlo 1.18.0 or later.
-- [Tailscale](https://tailscale.com/) on that computer and on your phone or tablet, signed in to the same tailnet.
-  Nothing is opened to the internet; MediaFlo answers only computers on your tailnet that have its pairing code.
+  and batch rename need 1.18.0 or later; posters, Grab frame, and the local network need 1.18.1 or later.
+- A way for the phone to reach it, either or both of:
+  - [Tailscale](https://tailscale.com/) on that computer and on your phone or tablet, signed in to the same tailnet,
+    to reach it from anywhere.
+  - The same Wi-Fi or wired network, with **Also let devices on my local network connect** turned on under
+    **Settings → Remote access** in MediaFlo. On Windows, choose **Allow through Windows Firewall** again after
+    turning it on.
+
+  Nothing is opened to the internet. MediaFlo answers only your tailnet and, when you turn it on, your local network,
+  and only with its pairing code.
 
 ## Install
 
@@ -61,8 +73,14 @@ dark setting unless you pick one in Settings.
 2. In MediaFlo Remote, choose **Add computer**, then **Scan QR code**.
 
 You can also choose **Copy link** in MediaFlo and paste the `mediaflo://pair` link in the app, or type the computer's
-Tailscale name or `100.x` address, the port, and the pairing code. The pairing code controls that MediaFlo, so the app
-keeps it in the phone's secure storage (the iOS Keychain or Android Keystore).
+Tailscale name or `100.x` address, its local network address such as `192.168.1.20`, or both, with the port and the
+pairing code. With both, the app tries the local address first and uses Tailscale when you are away. The pairing code
+controls that MediaFlo, so the app keeps it in the phone's secure storage (the iOS Keychain or Android Keystore).
+
+On the local network the app talks to MediaFlo over HTTPS, with a certificate that MediaFlo makes for that computer.
+The QR code and link carry the certificate's fingerprint, so the app trusts only that certificate. Typed in by hand,
+the app first asks MediaFlo to prove, with the pairing code, that the certificate is its own, and sends the code only
+after that. Over Tailscale it uses plain HTTP, which Tailscale encrypts.
 
 ## Development
 

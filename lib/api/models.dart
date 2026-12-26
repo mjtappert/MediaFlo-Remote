@@ -498,7 +498,8 @@ class FileDetails {
         card = j['card'] is Map ? _map(j['card']) : null,
         artwork = _map(j['artwork']),
         search = _map(j['search']),
-        artworkOptions = _map(j['artworkOptions']);
+        artworkOptions = _map(j['artworkOptions']),
+        frame = _map(j['frame']);
 
   final Map<String, dynamic> j;
   final Map<String, dynamic> banner;
@@ -506,6 +507,9 @@ class FileDetails {
   final Map<String, dynamic> artwork;
   final Map<String, dynamic> search;
   final Map<String, dynamic> artworkOptions;
+
+  /// Grab frame there (MediaFlo 1.18.1 and later): whether it can, and whether it is taking one now.
+  final Map<String, dynamic> frame;
 
   String get id => _str(j['id']);
   String get name => _str(j['name']);
@@ -525,6 +529,11 @@ class FileDetails {
   String get source => _str(j['source']);
   String get link => _str(j['link']);
   String get episodeOrder => _str(j['episodeOrder']);
+
+  /// The show's or movie's poster, as a public image address (MediaFlo 1.18.1 and later); "" when none is known yet.
+  String get poster => _str(j['poster']);
+  bool get canGrabFrame => _bool(frame['available']);
+  bool get grabbingFrame => _bool(frame['running']);
   String get summary => _str(j['summary']);
   List<Map<String, dynamic>> get steps => _list(j['steps'], (e) => e);
   List<Map<String, dynamic>> get fields => _list(j['fields'], (e) => e);
@@ -535,7 +544,7 @@ class FileDetails {
   bool get loadingArtwork => _bool(artworkOptions['running']);
 
   /// Whether something is still being looked up there, so the page asks again soon.
-  bool get busy => searching || loadingArtwork;
+  bool get busy => searching || loadingArtwork || grabbingFrame || (matched && poster.isEmpty && _bool(j['posterLoading']));
 }
 
 String str(Object? v) => _str(v);

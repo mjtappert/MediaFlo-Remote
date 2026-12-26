@@ -143,6 +143,55 @@ void main() {
     });
   });
 
+  group('Local network', () {
+    final print = 'c' * 64;
+    test('a link with local network access carries the local address and certificate fingerprint', () {
+      final link = PairingLink.parse('mediaflo://pair?name=nas&host=100.64.0.7&port=47823&code=K7QM-2HXP-9RTD-4WVA&lan=192.168.1.20&fp=$print')!;
+      expect((link.host, link.lan, link.fingerprint), ('100.64.0.7', '192.168.1.20', print));
+      // A computer without Tailscale has only its local address.
+      final local = PairingLink.parse('mediaflo://pair?name=nas&host=&port=47823&code=K7QM&lan=192.168.1.20&fp=$print')!;
+      expect((local.host, local.lan), ('', '192.168.1.20'));
+      // A local address without a fingerprint to trust is left out.
+      expect(PairingLink.parse('mediaflo://pair?host=&code=K7QM&lan=192.168.1.20'), isNull);
+      expect(PairingLink.parse('mediaflo://pair?host=h&code=K7QM&lan=192.168.1.20&fp=xyz')!.lan, '');
+    });
+
+    test('local addresses and names use HTTPS, Tailscale ones plain HTTP', () {
+      expect(['192.168.1.20', '10.0.0.4', '172.20.1.1', 'fd00::5', '[fd12::1]', 'nas.local', 'NAS.lan.'].map(secureHost), everyElement(isTrue));
+      expect(['100.64.0.1', '172.32.0.1', 'media-server', 'media-server.tail1234.ts.net', 'fd7a:115c:a1e0::1', '8.8.8.8'].map(secureHost),
+          everyElement(isFalse));
+    });
+
+    test('the local address is tried first, and the trusted certificate is kept', () {
+      final computer = Computer(id: 'a', name: 'nas', address: 'media-server', port: 47823, code: 'K', lanAddress: '192.168.1.20', fingerprint: print);
+      expect(computer.routes, ['192.168.1.20', 'media-server']);
+      final again = Computer.decodeAll(Computer.encodeAll([computer])).single;
+      expect((again.lanAddress, again.fingerprint), ('192.168.1.20', print));
+      expect(Computer.fromJson({'id': 'b', 'address': 'x', 'fingerprint': 'not hex'})!.fingerprint, '');
+    });
+
+    test('the proof matches what MediaFlo sends', () {
+      // remote.hello_proof('K7QM-2HXP-9RTD-4WVA', 'ab' * 16, 'c' * 64) in mediaflo/remote.py.
+      expect(helloProof('k7qm 2hxp 9rtd 4wva', 'ab' * 16, print), 'da057ef10a379701f5b71ebdafc9078c1c8efbafe8ec9e092d6348b689974147');
+    });
+
+    test('tries the Tailscale address when the local one cannot be reached', () async {
+      final asked = <String>[];
+      final client = MockClient((request) async {
+        asked.add(request.url.host);
+        if (request.url.host == '192.168.1.20') throw const SocketException('Connection refused');
+        return http.Response(jsonEncode({'api': 1, 'name': 'nas'}), 200);
+      });
+      final api = RemoteApi(
+          Computer(id: 'a', name: 'nas', address: '100.64.0.7', port: 47823, code: 'K', lanAddress: '192.168.1.20', fingerprint: print),
+          client: client);
+      await api.fetchState();
+      await api.fetchState();
+      // The address that answered is kept for the next request.
+      expect(asked, ['192.168.1.20', '100.64.0.7', '100.64.0.7']);
+    });
+  });
+
   group('ComputerStore', () {
     test('saves, reloads, selects and removes computers', () async {
       final storage = MemoryStorage();

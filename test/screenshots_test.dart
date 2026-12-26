@@ -91,6 +91,7 @@ Future<void> _app(WidgetTester tester, ThemeMode mode,
           if (action == 'browse') return _json(sampleListing);
           if (action == 'file_details') return _json(sampleFileDetails);
           if (action == 'files_review') return _json(sampleReview);
+          if (action == 'file_frame') return _json(sampleFrame);
           if (action == 'batch_rename_preview') return _json(sampleRenamePreview(Map<String, Object?>.from(jsonDecode(r.body) as Map)));
           if (action != null) return _json({'ok': true, 'message': ''});
           return _json(sampleStateRich);
@@ -120,6 +121,14 @@ void main() {
       await tester.pump();
       await tester.tap(find.byType(Checkbox).at(2));
       await _save(tester, '2-files-$suffix');
+    });
+
+    testWidgets('file list icons only $suffix', (tester) async {
+      await _app(tester, mode, labels: ButtonLabels.icons);
+      await tester.tap(find.textContaining('File list'));
+      await _settle(tester);
+      await tester.tap(find.byType(Checkbox).at(1));
+      await _save(tester, '2-files-icons-$suffix');
     });
 
     testWidgets('plugins $suffix', (tester) async {
@@ -205,12 +214,29 @@ void main() {
       await _save(tester, '15-file-$suffix');
       await tester.tap(find.text('Search again'));
       await _settle(tester);
-      await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+      await tester.drag(find.byType(ListView).last, const Offset(0, -420));
       await _save(tester, '16-file-search-$suffix');
-      await tester.drag(find.byType(ListView).last, const Offset(0, -1400));
-      await _save(tester, '17-file-artwork-$suffix');
-      await tester.drag(find.byType(ListView).last, const Offset(0, -1400));
-      await _save(tester, '18-file-subtitles-$suffix');
+      // Fold Match and Changes, and open Metadata and Artwork.
+      await tester.drag(find.byType(ListView).last, const Offset(0, 2000));
+      await _settle(tester);
+      await tester.tap(find.text('Match'));
+      await _settle(tester);
+      await tester.tap(find.text('What applying changes'));
+      await _settle(tester);
+      await _save(tester, '15b-file-folded-$suffix');
+      await tester.tap(find.text('Metadata'));
+      await _settle(tester);
+      await tester.drag(find.byType(ListView).last, const Offset(0, -330));
+      await _save(tester, '17-file-metadata-$suffix');
+      await tester.tap(find.text('Metadata'));
+      await _settle(tester);
+      await tester.tap(find.text('Artwork'));
+      await _settle(tester);
+      await tester.drag(find.byType(ListView).last, const Offset(0, -330));
+      await _save(tester, '18-file-artwork-$suffix');
+      await tester.tap(find.text('Grab frame…'));
+      await _settle(tester);
+      await _save(tester, '18b-frame-$suffix');
     });
 
     testWidgets('review matches $suffix', (tester) async {
@@ -235,7 +261,7 @@ void main() {
       await tester.tap(find.byType(Checkbox).at(1));
       await tester.tap(find.byType(Checkbox).at(2));
       await _settle(tester);
-      await tester.tap(find.text('Batch rename…'));
+      await tester.tap(find.text('Rename…'));
       await _save(tester, '21-rename-$suffix');
       expect(find.text('Firefly - S01E02.mkv'), findsOneWidget);
       expect(find.text('Firefly - S01E03.mkv'), findsOneWidget);

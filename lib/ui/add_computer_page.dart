@@ -22,14 +22,18 @@ class AddComputerPage extends StatefulWidget {
 class _AddComputerPageState extends State<AddComputerPage> {
   late final _name = TextEditingController(text: widget.existing?.name ?? '');
   late final _address = TextEditingController(text: widget.existing?.address ?? '');
+  late final _lan = TextEditingController(text: widget.existing?.lanAddress ?? '');
   late final _port = TextEditingController(text: '${widget.existing?.port ?? defaultPort}');
+
+  /// The certificate fingerprint a pairing link gave, or the one already trusted while the computer stays the same.
+  late String _fingerprint = widget.existing?.fingerprint ?? '';
   late final _code = TextEditingController(text: widget.existing?.code ?? '');
   final _link = TextEditingController();
   String? _problem;
 
   @override
   void dispose() {
-    for (final c in [_name, _address, _port, _code, _link]) {
+    for (final c in [_name, _address, _lan, _port, _code, _link]) {
       c.dispose();
     }
     super.dispose();
@@ -38,7 +42,10 @@ class _AddComputerPageState extends State<AddComputerPage> {
   void _fill(PairingLink link) {
     setState(() {
       if (link.name.isNotEmpty) _name.text = link.name;
-      _address.text = link.host;
+      // A computer without Tailscale has only its local address.
+      _address.text = link.host.isNotEmpty ? link.host : link.lan;
+      _lan.text = link.host.isNotEmpty ? link.lan : '';
+      _fingerprint = link.fingerprint;
       _port.text = '${link.port}';
       _code.text = link.code;
       _problem = null;
@@ -69,18 +76,29 @@ class _AddComputerPageState extends State<AddComputerPage> {
   }
 
   Future<void> _save() async {
-    final address = _address.text.trim();
+    var address = _address.text.trim();
+    var lan = _lan.text.trim();
+    if (address.isEmpty && lan.isNotEmpty) (address, lan) = (lan, '');
     final port = int.tryParse(_port.text.trim());
-    if (address.isEmpty) return setState(() => _problem = 'Enter the computer\'s Tailscale name or 100.x address.');
+    if (address.isEmpty) return setState(() => _problem = 'Enter the computer\'s Tailscale name or address, or its local network address.');
     if (port == null || port < 1 || port > 65535) return setState(() => _problem = 'The port is a number from 1 to 65535.');
     if (cleanCode(_code.text).isEmpty) return setState(() => _problem = 'Enter the pairing code from MediaFlo\'s Settings → Remote access.');
     final store = context.read<ComputerStore>();
     final existing = widget.existing;
+    final code = _code.text.trim();
+    // A certificate stays trusted while the code it proved is the same; otherwise it proves itself again.
+    final keep = existing == null || cleanCode(existing.code) == cleanCode(code);
+    final fingerprint = keep ? _fingerprint : '';
     if (existing == null) {
-      await store.add(name: _name.text, address: address, port: port, code: _code.text.trim());
+      await store.add(name: _name.text, address: address, port: port, code: code, lanAddress: lan, fingerprint: fingerprint);
     } else {
       await store.update(existing.copyWith(
-          name: _name.text.trim().isEmpty ? address : _name.text.trim(), address: address, port: port, code: _code.text.trim()));
+          name: _name.text.trim().isEmpty ? address : _name.text.trim(),
+          address: address,
+          port: port,
+          code: code,
+          lanAddress: lan,
+          fingerprint: fingerprint));
     }
     if (mounted) Navigator.pop(context);
   }
@@ -112,10 +130,13 @@ class _AddComputerPageState extends State<AddComputerPage> {
           const SizedBox(height: 14),
           MfCard(
             title: 'Details',
-            description: 'Both devices need Tailscale running and signed in to the same tailnet.',
+            description: 'Use its Tailscale name or address, with Tailscale on both devices. Or, with local network access on in '
+                'MediaFlo there, its local address, such as 192.168.1.20, while this device is on the same network. With both, '
+                'the local address is tried first.',
             child: Column(children: [
               _field(_name, 'Name', hint: 'Media server'),
               _field(_address, 'Tailscale name or address', hint: 'media-server or 100.x.y.z', keyboard: TextInputType.url),
+              _field(_lan, 'Local network address (optional)', hint: '192.168.1.20 or nas.local', keyboard: TextInputType.url),
               _field(_port, 'Port', keyboard: TextInputType.number),
               _field(_code, 'Pairing code', hint: 'K7QM-2HXP-9RTD-4WVA', capitals: true),
             ]),

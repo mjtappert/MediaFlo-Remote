@@ -32,8 +32,23 @@ class ComputerStore extends ChangeNotifier {
   }
 
   /// Saves a new computer and makes it the selected one.
-  Future<Computer> add({required String name, required String address, required int port, required String code}) async {
-    final computer = Computer(id: _newId(), name: name.trim().isEmpty ? address.trim() : name.trim(), address: address.trim(), port: port, code: code);
+  Future<Computer> add({
+    required String name,
+    required String address,
+    required int port,
+    required String code,
+    String lanAddress = '',
+    String fingerprint = '',
+  }) async {
+    final computer = Computer(
+      id: _newId(),
+      name: name.trim().isEmpty ? address.trim() : name.trim(),
+      address: address.trim(),
+      port: port,
+      code: code,
+      lanAddress: lanAddress.trim(),
+      fingerprint: fingerprint,
+    );
     _computers = [..._computers, computer];
     _selectedId = computer.id;
     await _save();

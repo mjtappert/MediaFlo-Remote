@@ -1,7 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <!-- The play button and tags for Android's adaptive icon, inside its safe zone. -->
-  <g transform="translate(64 64) scale(0.72) translate(-64 -69)">
-    <path d="M50 30a5 5 0 0 0-7.5 4.3v41.4a5 5 0 0 0 7.5 4.3l33-20.7a5 5 0 0 0 0-8.6z" fill="#fff"/>
-    <path d="M31 96h25m12 0h29m-66 12h42m12 0h12" fill="none" stroke="#bdefff" stroke-width="6" stroke-linecap="round"/>
-  </g>
+  <!-- The play button, tags, and arcs for Android's adaptive icon, inside its safe zone. -->
+  <g transform="translate(64 64) scale(0.58) translate(-71.5 -61.5)"><path d="M50 30a5 5 0 0 0-7.5 4.3v41.4a5 5 0 0 0 7.5 4.3l33-20.7a5 5 0 0 0 0-8.6z" fill="#fff"/><path d="M31 96h25m12 0h29m-66 12h42m12 0h12" fill="none" stroke="#bdefff" stroke-width="6" stroke-linecap="round"/><g fill="none" stroke="#bdefff" stroke-width="6.5" stroke-linecap="round"><path d="M91 26a10 10 0 0 1 10 10"/><path d="M91 15a21 21 0 0 1 21 21"/></g></g>
 </svg>

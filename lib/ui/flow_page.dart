@@ -203,7 +203,8 @@ class _Tile extends StatelessWidget {
     final c = context.mf;
     final hub = str(node['kind']) == 'mediaflo';
     final problem = str(node['problem']);
-    final level = problem.isNotEmpty ? 'orange' : flag(node['busy']) ? 'accent' : flag(node['off']) ? 'muted' : 'ready';
+    // A dot only when something is other than fine: needs a look, working now, or turned off.
+    final level = problem.isNotEmpty ? 'orange' : flag(node['busy']) ? 'accent' : flag(node['off']) ? 'muted' : '';
     return Opacity(
       opacity: flag(node['off']) ? 0.6 : 1,
       child: Material(
@@ -227,8 +228,7 @@ class _Tile extends StatelessWidget {
                     if (str(node['detail']).isNotEmpty) Muted(str(node['detail']), maxLines: 1),
                   ]),
                 ),
-                MfStatusDot(level: level, pulse: flag(node['busy'])),
-                const SizedBox(width: 6),
+                if (level.isNotEmpty) ...[MfStatusDot(level: level, pulse: flag(node['busy'])), const SizedBox(width: 6)],
                 MfChevronRight(color: c.muted),
               ]),
               if (problem.isNotEmpty || str(node['note']).isNotEmpty)
@@ -287,7 +287,16 @@ class _EdgeLine extends StatelessWidget {
             TextSpan(children: [
               TextSpan(text: str(to?['title']), style: TextStyle(color: c.text, fontWeight: FontWeight.w600)),
               if (label.isNotEmpty) TextSpan(text: '  $label', style: TextStyle(color: c.muted)),
-              if (problem.isNotEmpty) TextSpan(text: '\n⚠ $problem', style: TextStyle(color: MfColors.warning)),
+              // An icon rather than "⚠", which not every phone's font has.
+              if (problem.isNotEmpty) ...[
+                const TextSpan(text: '\n'),
+                const WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Padding(
+                        padding: EdgeInsets.only(right: 4),
+                        child: Icon(Icons.warning_amber_rounded, color: MfColors.warning, size: 13))),
+                TextSpan(text: problem, style: TextStyle(color: MfColors.warning)),
+              ],
             ]),
             style: const TextStyle(fontSize: 12),
           ),

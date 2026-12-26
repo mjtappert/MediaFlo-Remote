@@ -305,6 +305,10 @@ void main() {
 
     testWidgets('automationflo $suffix', (tester) async {
       await _app(tester, mode);
+      // The way in: the AutomationFlo card on the Automation tab.
+      await tester.ensureVisible(find.text('AutomationFlo'));
+      await _settle(tester);
+      await _save(tester, '22a-flow-entry-$suffix');
       await tester.tap(find.text('AutomationFlo'));
       await _settle(tester);
       await _save(tester, '22-flow-$suffix');
@@ -315,6 +319,15 @@ void main() {
       await tester.tap(find.text('Watch folders').first);
       await _settle(tester);
       await _save(tester, '22c-flow-card-$suffix');
+      // A plugin's card: what it does and the plugins it hands files to.
+      Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+      await _settle(tester);
+      final tme = find.text('Encodes videos to smaller files, with the tracks you choose');
+      await tester.scrollUntilVisible(tme, 200, scrollable: find.byType(Scrollable).first);
+      await _settle(tester);
+      await tester.tap(tme);
+      await _settle(tester);
+      await _save(tester, '22d-flow-plugin-$suffix');
     });
 
     testWidgets('app settings $suffix', (tester) async {

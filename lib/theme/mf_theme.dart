@@ -1,0 +1,111 @@
+import 'package:flutter/material.dart';
+
+import 'mf_colors.dart';
+
+/// Corner radii from MediaFlo: buttons and fields 8, menus 9, cards 14, pills fully round.
+class MfRadius {
+  static const small = 6.0;
+  static const control = 8.0;
+  static const menu = 9.0;
+  static const card = 14.0;
+}
+
+ThemeData buildMfTheme(MfColors c) {
+  final scheme = ColorScheme(
+    brightness: c.dark ? Brightness.dark : Brightness.light,
+    primary: c.accent,
+    onPrimary: c.accentText,
+    secondary: c.accent,
+    onSecondary: c.accentText,
+    error: MfColors.bad,
+    onError: Colors.white,
+    surface: c.window,
+    onSurface: c.text,
+    surfaceContainerHighest: c.raised,
+    outline: c.border,
+    outlineVariant: c.line,
+  );
+  final outline = OutlineInputBorder(
+    borderRadius: BorderRadius.circular(MfRadius.control),
+    borderSide: BorderSide(color: c.line),
+  );
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: c.window,
+    canvasColor: c.window,
+    dividerColor: c.border,
+    splashFactory: NoSplash.splashFactory,
+    highlightColor: c.hover,
+    extensions: [c],
+    appBarTheme: AppBarTheme(
+      backgroundColor: c.window,
+      foregroundColor: c.text,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
+      titleTextStyle: TextStyle(color: c.text, fontSize: 20, fontWeight: FontWeight.w700),
+    ),
+    textTheme: Typography.material2021().black.apply(bodyColor: c.text, displayColor: c.text),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: c.field,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      border: outline,
+      enabledBorder: outline,
+      focusedBorder: outline.copyWith(borderSide: BorderSide(color: c.accent)),
+      errorBorder: outline.copyWith(borderSide: const BorderSide(color: MfColors.bad)),
+      focusedErrorBorder: outline.copyWith(borderSide: const BorderSide(color: MfColors.bad)),
+      labelStyle: TextStyle(color: c.muted),
+      hintStyle: TextStyle(color: c.muted),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: c.field,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(MfRadius.menu),
+        side: BorderSide(color: c.border),
+      ),
+      textStyle: TextStyle(color: c.text, fontSize: 14),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: c.panel,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(MfRadius.card),
+        side: BorderSide(color: c.border),
+      ),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: c.panel,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(MfRadius.card)),
+        side: BorderSide(color: c.border),
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: c.raised,
+      contentTextStyle: TextStyle(color: c.text),
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(MfRadius.control),
+        side: BorderSide(color: c.border),
+      ),
+    ),
+    dividerTheme: DividerThemeData(color: c.border, space: 1, thickness: 1),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: c.accent,
+      linearTrackColor: c.border,
+      linearMinHeight: 6,
+    ),
+    checkboxTheme: CheckboxThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+      side: BorderSide(color: c.border, width: 1.5),
+      fillColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? c.accent : Colors.transparent),
+      checkColor: WidgetStatePropertyAll(c.accentText),
+    ),
+  );
+}

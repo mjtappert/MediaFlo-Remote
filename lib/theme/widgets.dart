@@ -1,0 +1,395 @@
+import 'package:flutter/material.dart';
+
+import 'mf_colors.dart';
+import 'mf_icon.dart';
+import 'mf_theme.dart';
+
+/// A panel with a title, an optional description, and the controls inside it (plugin/Card.qml).
+class MfCard extends StatelessWidget {
+  const MfCard({super.key, this.title, this.description, required this.child, this.padding = 15, this.onTap, this.selected = false});
+
+  final String? title;
+  final String? description;
+  final Widget child;
+  final double padding;
+  final VoidCallback? onTap;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mf;
+    final body = Padding(
+      padding: EdgeInsets.all(padding),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (title != null)
+          Semantics(
+            header: true,
+            child: Text(title!, style: TextStyle(color: c.text, fontSize: 15, fontWeight: FontWeight.w600)),
+          ),
+        if (description != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(description!, style: TextStyle(color: c.muted, fontSize: 12)),
+          ),
+        if (title != null || description != null) const SizedBox(height: 11),
+        child,
+      ]),
+    );
+    return Material(
+      color: selected ? c.selected : c.panel,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(MfRadius.card),
+        side: BorderSide(color: selected ? c.accent : c.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: onTap == null ? body : InkWell(onTap: onTap, child: body),
+    );
+  }
+}
+
+/// A button as MediaFlo draws them (plugin/ActionButton.qml). [primary] fills it with the accent, [danger] draws it
+/// in the bad color. With an icon and no label it is a square icon button named by [tip].
+class MfButton extends StatelessWidget {
+  const MfButton({
+    super.key,
+    this.label,
+    this.icon,
+    this.tip,
+    this.onPressed,
+    this.primary = false,
+    this.danger = false,
+    this.opensMenu = false,
+  });
+
+  final String? label;
+  final String? icon;
+  final String? tip;
+  final VoidCallback? onPressed;
+  final bool primary;
+  final bool danger;
+  final bool opensMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mf;
+    final enabled = onPressed != null;
+    final ink = primary ? c.accentText : danger ? MfColors.bad : c.text;
+    final iconOnly = label == null && icon != null;
+    final child = Row(mainAxisSize: MainAxisSize.min, children: [
+      if (icon != null) MfIcon(icon!, color: ink, size: 17),
+      if (icon != null && label != null) const SizedBox(width: 7),
+      if (label != null)
+        Flexible(
+          child: Text(label!, overflow: TextOverflow.ellipsis, style: TextStyle(color: ink, fontSize: 14, fontWeight: FontWeight.w600)),
+        ),
+      if (opensMenu) Padding(padding: const EdgeInsets.only(left: 4), child: Text('▾', style: TextStyle(color: ink, fontSize: 11))),
+    ]);
+    final button = Opacity(
+      opacity: enabled ? 1 : 0.48,
+      child: Material(
+        color: primary ? c.accent : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(MfRadius.control),
+          side: primary ? BorderSide.none : BorderSide(color: danger ? MfColors.bad.withValues(alpha: 0.5) : c.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: 40, minWidth: iconOnly ? 40 : 72),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: iconOnly ? 0 : 14, vertical: 8),
+              child: Center(widthFactor: 1, heightFactor: 1, child: child),
+            ),
+          ),
+        ),
+      ),
+    );
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label ?? tip,
+      excludeSemantics: true,
+      onTap: onPressed,
+      child: tip != null ? Tooltip(message: tip!, child: button) : button,
+    );
+  }
+}
+
+/// A small dot in a status color; [pulse] breathes it while work runs (plugin/StatusDot.qml).
+class MfStatusDot extends StatefulWidget {
+  const MfStatusDot({super.key, required this.level, this.pulse = false, this.size = 8});
+
+  final String level;
+  final bool pulse;
+  final double size;
+
+  @override
+  State<MfStatusDot> createState() => _MfStatusDotState();
+}
+
+class _MfStatusDotState extends State<MfStatusDot> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
+
+  @override
+  void initState() {
+    super.initState();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(MfStatusDot old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  void _sync() {
+    if (widget.pulse) {
+      if (!_controller.isAnimating) _controller.repeat(reverse: true);
+    } else {
+      _controller.stop();
+      _controller.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = context.mf.level(widget.level);
+    return ExcludeSemantics(
+      child: FadeTransition(
+        opacity: Tween<double>(begin: 1, end: 0.35).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOutSine)),
+        child: Container(width: widget.size, height: widget.size, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+      ),
+    );
+  }
+}
+
+/// A rounded pill with a dot and a word in a status color, such as "Set aside" in Automation activity.
+class MfPill extends StatelessWidget {
+  const MfPill(this.text, {super.key, required this.level, this.dot = true});
+
+  final String text;
+  final String level;
+  final bool dot;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = context.mf.level(level);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: tone.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: tone.withValues(alpha: 0.45)),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (dot) ...[
+          Container(width: 7, height: 7, decoration: BoxDecoration(color: tone, shape: BoxShape.circle)),
+          const SizedBox(width: 6),
+        ],
+        Flexible(
+          child: Text(text, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.mf.text, fontSize: 12, fontWeight: FontWeight.w600)),
+        ),
+      ]),
+    );
+  }
+}
+
+/// A message with a colored bar down its left edge, as the status banners in the Remote MediaFlo window.
+class MfBanner extends StatelessWidget {
+  const MfBanner({super.key, required this.level, required this.title, this.detail});
+
+  final String level;
+  final String title;
+  final String? detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mf;
+    final tone = c.level(level);
+    return Container(
+      decoration: BoxDecoration(
+        color: tone.withValues(alpha: 0.14),
+        border: Border(left: BorderSide(color: tone, width: 3)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w600)),
+        if (detail != null && detail!.isNotEmpty)
+          Padding(padding: const EdgeInsets.only(top: 2), child: Text(detail!, style: TextStyle(color: c.muted, fontSize: 12))),
+      ]),
+    );
+  }
+}
+
+/// A tab strip as MediaFlo's inspector draws it: names along a rule, the current one in the accent and underlined, with
+/// an optional count pill after the name (plugin/TabStrip.qml).
+class MfTabStrip extends StatelessWidget {
+  const MfTabStrip({super.key, required this.tabs, required this.index, required this.onChanged});
+
+  final List<MfTab> tabs;
+  final int index;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mf;
+    return Container(
+      height: 44,
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.border))),
+      child: Row(children: [
+        for (var i = 0; i < tabs.length; i++)
+          Expanded(
+            child: Semantics(
+              selected: i == index,
+              button: true,
+              label: tabs[i].count == null ? tabs[i].text : '${tabs[i].text}, ${tabs[i].count}',
+              excludeSemantics: true,
+              onTap: () => onChanged(i),
+              child: InkWell(
+                onTap: () => onChanged(i),
+                child: Stack(alignment: Alignment.center, children: [
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    Flexible(
+                      child: Text(
+                        tabs[i].text,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: i == index ? c.accent : c.muted,
+                          fontSize: 14,
+                          fontWeight: i == index ? FontWeight.w600 : FontWeight.w400,
+                        ),
+                      ),
+                    ),
+                    if (tabs[i].count != null) ...[
+                      const SizedBox(width: 5),
+                      _CountPill(count: tabs[i].count!, tone: tabs[i].level == null ? (i == index ? c.accent : c.muted) : c.level(tabs[i].level)),
+                    ],
+                  ]),
+                  if (i == index)
+                    Positioned(
+                      bottom: 0,
+                      left: 9,
+                      right: 9,
+                      child: Container(height: 3, decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(2))),
+                    ),
+                ]),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+class MfTab {
+  const MfTab(this.text, {this.count, this.level});
+  final String text;
+  final int? count;
+  final String? level;
+}
+
+class _CountPill extends StatelessWidget {
+  const _CountPill({required this.count, required this.tone});
+  final int count;
+  final Color tone;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        constraints: const BoxConstraints(minWidth: 18),
+        height: 18,
+        padding: const EdgeInsets.symmetric(horizontal: 5),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: tone.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(9)),
+        child: Text('$count', style: TextStyle(color: tone, fontSize: 10, fontWeight: FontWeight.w700)),
+      );
+}
+
+/// An on/off switch as MediaFlo draws them: a 38 x 22 pill with a white knob (plugin/FormSwitch.qml).
+class MfSwitch extends StatelessWidget {
+  const MfSwitch({super.key, required this.value, required this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mf;
+    return Semantics(
+      toggled: value,
+      enabled: onChanged != null,
+      onTap: onChanged == null ? null : () => onChanged!(!value),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onChanged == null ? null : () => onChanged!(!value),
+        child: Opacity(
+          opacity: onChanged == null ? 0.48 : 1,
+          child: SizedBox(
+            width: 48,
+            height: 40,
+            child: Center(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 140),
+                width: 38,
+                height: 22,
+                decoration: BoxDecoration(color: value ? c.accent : c.border, borderRadius: BorderRadius.circular(11)),
+                child: AnimatedAlign(
+                  duration: const Duration(milliseconds: 140),
+                  curve: Curves.easeOutCubic,
+                  alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+                  child: Container(
+                    margin: const EdgeInsets.all(2),
+                    width: 18,
+                    height: 18,
+                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A small status chip like the "Media server" computer chips at the top of the Remote MediaFlo window.
+class MfChip extends StatelessWidget {
+  const MfChip(this.text, {super.key, required this.selected, required this.onTap});
+
+  final String text;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mf;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: text,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 36),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? c.selected : Colors.transparent,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: selected ? c.accent : c.border),
+          ),
+          child: Text(text, style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w600)),
+        ),
+      ),
+    );
+  }
+}

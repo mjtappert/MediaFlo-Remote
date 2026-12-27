@@ -6,6 +6,7 @@ import '../data/computer.dart';
 import '../data/computer_store.dart';
 import '../state/app_prefs.dart';
 import '../state/connection.dart';
+import '../state/notifier.dart';
 import '../theme/mf_colors.dart';
 import '../theme/mf_icon.dart';
 import '../theme/mf_theme.dart';
@@ -51,15 +52,25 @@ class _RemoteViewState extends State<RemoteView> with WidgetsBindingObserver {
     if (widget.connection == null) _connection.start();
   }
 
-  /// Keeps when the computer last answered, for the computer menu.
-  void _seen() {
+  /// What was seen there last time, read before the first answer replaces it; and what is new since, shown once.
+  late final Future<Snapshot?> _before = context.read<AppPrefs>().lastSnapshot(widget.computer.id);
+  bool _compared = false;
+  List<Note> _since = const [];
+
+  /// Keeps when the computer last answered, for the computer menu, and what it showed, for what is new next time.
+  Future<void> _seen() async {
     final when = _connection.lastSeen;
-    if (when == null || !mounted) return;
+    final state = _connection.state;
+    if (when == null || state == null || !mounted) return;
     final prefs = context.read<AppPrefs>();
     prefs.noteSeen(widget.computer.id, when);
-    prefs.noteComputerTheme(_connection.state?.theme ?? '');
-    final state = _connection.state;
-    if (state != null) prefs.noteState(widget.computer.id, state);
+    prefs.noteComputerTheme(state.theme);
+    if (!_compared) {
+      _compared = true;
+      final since = whatsNew(widget.computer.name, await _before, state);
+      if (mounted && since.isNotEmpty) setState(() => _since = since);
+    }
+    if (mounted) prefs.noteState(widget.computer.id, state);
   }
 
   @override
@@ -94,6 +105,16 @@ class _RemoteViewState extends State<RemoteView> with WidgetsBindingObserver {
               child: Semantics(
                 liveRegion: true,
                 child: GestureDetector(onTap: connection.dismissNotice, child: MfBanner(level: notice.level, title: notice.message)),
+              ),
+            ),
+          // What happened there since this phone last looked, until tapped away.
+          if (_since.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: GestureDetector(
+                key: const Key('sinceLastLook'),
+                onTap: () => setState(() => _since = const []),
+                child: MfBanner(level: 'accent', title: Words.sinceLastLook, detail: _since.map((note) => note.body).join('\n')),
               ),
             ),
           Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _Header(computer: widget.computer, connection: connection)),

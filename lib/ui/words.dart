@@ -13,6 +13,7 @@ class Words {
   static const computerMenu = 'This computer';
   static const refreshTip = 'Ask it again what it is doing now.';
   static const testConnection = 'Test connection';
+  static const sinceLastLook = 'Since you last looked';
   static String pluginBusy(String name) => '$name is busy';
   static const pluginBusyDetail = 'Some of its actions wait until it is done. Its progress is above.';
   static const searchFiles = 'Search the file queue';

@@ -103,6 +103,9 @@ class AppPrefs extends ChangeNotifier {
     await _storage.write('lastSeen', jsonEncode({for (final entry in _lastSeen.entries) entry.key: entry.value.toIso8601String()}));
   }
 
+  /// What was seen of computer [id] last time, in the app or by the background check.
+  Future<Snapshot?> lastSnapshot(String id) => SnapshotStore(_storage).read(id);
+
   /// What the app showed of computer [id], so the background check tells only what is new since (see notifier.dart).
   /// Saved only when it changes, not on every look.
   Future<void> noteState(String id, RemoteState state) async {

@@ -11,11 +11,13 @@ import 'package:mediaflo_remote/data/computer.dart';
 import 'package:mediaflo_remote/data/computer_store.dart';
 import 'package:mediaflo_remote/state/app_prefs.dart';
 import 'package:mediaflo_remote/state/notifier.dart';
+import 'package:mediaflo_remote/theme/mf_colors.dart';
+import 'package:mediaflo_remote/app.dart';
+import 'package:mediaflo_remote/state/theme_settings.dart';
 import 'package:mediaflo_remote/ui/words.dart' as words_ui;
 import 'package:mediaflo_remote/data/pairing_link.dart';
 import 'package:mediaflo_remote/data/storage.dart';
 import 'package:mediaflo_remote/state/connection.dart';
-import 'package:mediaflo_remote/state/theme_settings.dart';
 import 'package:mediaflo_remote/version.dart';
 import 'package:mediaflo_remote/ui/rename_page.dart';
 
@@ -48,6 +50,26 @@ void main() {
     expect(await store.observe('nas', 'NAS', later),
         [const Note('NAS', 'Applied 3 files.'), const Note('NAS', 'Courier is done.'), const Note('NAS', '2 files need a look.')]);
     expect(await store.observe('nas', 'NAS', later), isEmpty);
+  });
+
+  test("a computer's palette becomes the app's colors, and anything not a color is left out", () {
+    final colors = MfColors.fromPalette({'background': '#1a1b26', 'foreground': '#c0caf5', 'accent': '#7aa2f7'})!;
+    expect(colors.window, const Color(0xFF1A1B26));
+    expect(colors.accent, const Color(0xFF7AA2F7));
+    expect(colors.dark, isTrue);
+    expect(MfColors.fromPalette({'background': '#1a1b26', 'foreground': 'blue', 'accent': '#7aa2f7'}), isNull);
+    expect(MfColors.fromPalette(const {}), isNull);
+  });
+
+  testWidgets("following the computer's theme uses its colors once it sends them", (tester) async {
+    final prefs = AppPrefs(MemoryStorage());
+    await prefs.setThemeFromComputer(true);
+    await tester.pumpWidget(MediaFloRemoteApp(computers: ComputerStore(MemoryStorage()), themeSettings: ThemeSettings(MemoryStorage()), prefs: prefs));
+    Color accent() => Theme.of(tester.element(find.byType(Scaffold).first)).extension<MfColors>()!.accent;
+    expect(accent(), anyOf(MfColors.lightTheme.accent, MfColors.darkTheme.accent));
+    prefs.noteComputerTheme('dark', {'background': '#1a1b26', 'foreground': '#c0caf5', 'accent': '#7aa2f7'});
+    await tester.pumpAndSettle();
+    expect(accent(), const Color(0xFF7AA2F7));
   });
 
   test('how long ago, in a few words', () {

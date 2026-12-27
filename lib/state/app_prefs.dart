@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../api/models.dart';
@@ -42,9 +43,14 @@ class AppPrefs extends ChangeNotifier {
   String get computerTheme => _computerTheme;
   String _computerTheme = '';
 
-  void noteComputerTheme(String theme) {
-    if (theme == _computerTheme) return;
+  /// The colors the computer's theme is mixed from, {"background", "foreground", "accent"}; empty before it says.
+  Map<String, String> get computerPalette => _computerPalette;
+  Map<String, String> _computerPalette = const {};
+
+  void noteComputerTheme(String theme, [Map<String, String> palette = const {}]) {
+    if (theme == _computerTheme && mapEquals(palette, _computerPalette)) return;
     _computerTheme = theme;
+    _computerPalette = palette;
     if (_themeFromComputer) notifyListeners();
   }
 

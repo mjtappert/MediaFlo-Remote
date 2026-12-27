@@ -39,8 +39,10 @@ class MediaFloRemoteApp extends StatelessWidget {
         builder: (context, settings, prefs, _) => MaterialApp(
           title: 'MediaFlo Remote',
           debugShowCheckedModeBanner: false,
-          theme: buildMfTheme(MfColors.lightTheme, fontFallback: fontFallback),
-          darkTheme: buildMfTheme(MfColors.darkTheme, fontFallback: fontFallback),
+          // Following the computer's theme: its own colors, such as an Omarchy theme's, when it sends them (MediaFlo
+          // 1.19.1), in both slots so light or dark matches it too.
+          theme: buildMfTheme(computerColors(prefs) ?? MfColors.lightTheme, fontFallback: fontFallback),
+          darkTheme: buildMfTheme(computerColors(prefs) ?? MfColors.darkTheme, fontFallback: fontFallback),
           // Following the computer's theme while connected, when chosen and it says which; otherwise the app's own.
           themeMode: prefs.themeFromComputer && prefs.computerTheme.isNotEmpty
               ? (prefs.computerTheme == 'dark' ? ThemeMode.dark : ThemeMode.light)
@@ -52,3 +54,8 @@ class MediaFloRemoteApp extends StatelessWidget {
     );
   }
 }
+
+
+/// The computer's colors while the app follows its theme and it has sent them; null otherwise.
+MfColors? computerColors(AppPrefs prefs) =>
+    prefs.themeFromComputer && prefs.computerPalette.isNotEmpty ? MfColors.fromPalette(prefs.computerPalette) : null;

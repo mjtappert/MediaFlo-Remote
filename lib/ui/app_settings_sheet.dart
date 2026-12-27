@@ -50,7 +50,8 @@ class AppSettingsPage extends StatelessWidget {
                   _SwitchRow(
                     key: const Key('themeFromComputer'),
                     title: "Follow the computer's theme",
-                    detail: 'While connected, use the light or dark theme MediaFlo uses there (MediaFlo 1.19.0 or later)',
+                    detail: "While connected, use MediaFlo's colors there, light or dark and a theme's own, such as "
+                        "Omarchy's (MediaFlo 1.19.1 or later; 1.19.0 sends only light or dark)",
                     value: prefs.themeFromComputer,
                     onChanged: prefs.setThemeFromComputer,
                   ),

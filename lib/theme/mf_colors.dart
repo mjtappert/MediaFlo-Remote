@@ -68,6 +68,20 @@ class MfColors extends ThemeExtension<MfColors> {
     );
   }
 
+  /// The colors of MediaFlo's theme on a computer, from its {"background", "foreground", "accent"} as #rrggbb; null
+  /// when any is missing or not a color.
+  static MfColors? fromPalette(Map<String, String> palette) {
+    Color? color(String key) {
+      final hex = palette[key] ?? '';
+      final value = RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(hex) ? int.tryParse(hex.substring(1), radix: 16) : null;
+      return value == null ? null : Color(0xFF000000 | value);
+    }
+
+    final background = color('background'), foreground = color('foreground'), accent = color('accent');
+    if (background == null || foreground == null || accent == null) return null;
+    return MfColors.from(background: background, foreground: foreground, accent: accent);
+  }
+
   /// MediaFlo's own Dark theme.
   static final darkTheme = MfColors.from(
       background: const Color(0xFF17191E), foreground: const Color(0xFFF0F2F5), accent: const Color(0xFF8CB4FF));

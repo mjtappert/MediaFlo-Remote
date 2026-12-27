@@ -26,6 +26,7 @@ class RemoteState {
     this.itemTotal = 0,
     this.theme = '',
     this.itemMatches = -1,
+    this.palette = const {},
   });
 
   final int api;
@@ -48,6 +49,10 @@ class RemoteState {
   /// How many files match the search and filter asked for; -1 from MediaFlo before 1.19.0, which does not filter.
   final int itemMatches;
 
+  /// The colors MediaFlo's theme there is mixed from, {"background", "foreground", "accent"} as #rrggbb (MediaFlo 1.19.1),
+  /// such as an Omarchy theme's; empty from earlier ones.
+  final Map<String, String> palette;
+
   /// "light" or "dark", the theme MediaFlo uses there (MediaFlo 1.19.0 and later); "" when it does not say.
   final String theme;
 
@@ -68,6 +73,7 @@ class RemoteState {
         itemTotal: (_num(j['itemTotal']) ?? 0).toInt(),
         theme: _str(j['theme']),
         itemMatches: (_num(j['itemMatches']) ?? -1).toInt(),
+        palette: {for (final entry in _map(j['palette']).entries) if (entry.value is String) entry.key: entry.value as String},
       );
 }
 

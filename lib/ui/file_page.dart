@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../api/models.dart';
 import '../api/remote_api.dart';
+import '../state/app_prefs.dart';
 import '../state/connection.dart';
 import '../theme/mf_colors.dart';
 import '../theme/mf_icon.dart';
@@ -42,7 +43,8 @@ class _FilePageState extends State<FilePage> {
   bool _searchOpen = false;
 
   /// The cards that are open; Match and What applying changes start open.
-  final Set<String> _open = {'match', 'changes'};
+  // Which cards are open, as last left (AppPrefs.openCards).
+  late final Set<String> _open = {...context.read<AppPrefs>().openCards};
   bool _allFields = false;
   final Set<String> _expandedFields = {};
 
@@ -152,7 +154,10 @@ class _FilePageState extends State<FilePage> {
     );
   }
 
-  void _toggle(String card) => setState(() => _open.contains(card) ? _open.remove(card) : _open.add(card));
+  void _toggle(String card) {
+    setState(() => _open.contains(card) ? _open.remove(card) : _open.add(card));
+    context.read<AppPrefs>().setOpenCards(_open);
+  }
 
   /// The poster, what the file is, its status, and Apply this file.
   Widget _header(MfColors c, FileDetails d) {
@@ -162,7 +167,14 @@ class _FilePageState extends State<FilePage> {
     final score = d.matched && d.score > 0 ? [if (d.source.isNotEmpty) d.source, '${Words.score} ${d.score}'].join(' · ') : '';
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (!d.sidecar) ...[Poster(url: d.poster, width: 92), const SizedBox(width: 14)],
+        if (!d.sidecar) ...[
+          GestureDetector(
+            key: const Key('filePoster'),
+            onTap: d.poster.isEmpty ? null : () => showPoster(context, d.poster),
+            child: Poster(url: d.poster, width: 92),
+          ),
+          const SizedBox(width: 14),
+        ],
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: TextStyle(color: c.text, fontSize: 17, fontWeight: FontWeight.w700)),
@@ -175,6 +187,13 @@ class _FilePageState extends State<FilePage> {
             const SizedBox(height: 8),
             Text(d.newName, style: TextStyle(color: c.text, fontSize: 12.5)),
             if (d.newName != d.name) Padding(padding: const EdgeInsets.only(top: 2), child: Muted(d.name, size: 11.5)),
+            // What applying does, in one line (MediaFlo 1.19.0 there).
+            if ((d.summaryFor('diff') ?? '').isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(d.summaryFor('diff')!, key: const Key('fileDiff'),
+                    style: TextStyle(color: c.accent, fontSize: 12.5, fontWeight: FontWeight.w600)),
+              ),
           ]),
         ),
       ]),

@@ -59,7 +59,7 @@ dark setting unless you pick one in Settings.
 
 - MediaFlo 1.17.0 or later on the computer to control, with **Settings → Remote access → Let my other computers
   connect over Tailscale** turned on. Pairing by QR code needs MediaFlo 1.17.5 or later; file details, match review,
-  and batch rename need 1.18.0 or later; posters, Grab frame, and the local network need 1.18.1 or later; asking before replacing a file and the media server artwork switches need 1.18.2 or later.
+  and batch rename need 1.18.0 or later; posters, Grab frame, and the local network need 1.18.1 or later; asking before replacing a file and the media server artwork switches need 1.18.2 or later; AutomationFlo needs 1.18.4 or later; searching the file queue past its first 500 files, a file's one-line summary, and following the computer's theme need 1.19.0 or later.
 - A way for the phone to reach it, either or both of:
   - [Tailscale](https://tailscale.com/) on that computer and on your phone or tablet, signed in to the same tailnet,
     to reach it from anywhere.
@@ -75,9 +75,21 @@ dark setting unless you pick one in Settings.
 - **Android:** download `MediaFlo-Remote-<version>-arm64.apk` from the latest release and open it; nearly every phone
   from the last several years takes it. `-arm32.apk` is for older 32-bit phones. Android asks once to allow installs
   from your browser or file manager. Later builds install over earlier ones.
-- **iOS:** the release has `MediaFlo-Remote-<version>-unsigned.ipa`. iOS only installs signed apps, so sign and install it
-  from a Windows, Mac, or Linux computer with [Sideloadly](https://sideloadly.io/) or [AltStore](https://altstore.io/)
-  and your Apple ID. With a free Apple ID the app has to be signed again every 7 days.
+- **iOS (iOS 14 or later):** the release has `MediaFlo-Remote-<version>-unsigned.ipa`. iOS only installs signed apps,
+  so sign and install it with your Apple ID:
+  1. Install [Sideloadly](https://sideloadly.io/) on a Windows or Mac computer, or [AltStore](https://altstore.io/)
+     (AltServer on Windows or Mac; [AltServer-Linux](https://github.com/NyaMisty/AltServer-Linux) on Linux).
+  2. Connect the iPhone or iPad by cable and trust the computer when asked.
+  3. Drag the `.ipa` into Sideloadly, enter your Apple ID, and choose **Start**; or in AltStore, choose **+** and the
+     `.ipa`.
+  4. On the device, open **Settings → General → VPN & Device Management**, choose your Apple ID, and choose **Trust**.
+     On iOS 16 and later, also turn on **Settings → Privacy & Security → Developer Mode** and restart when asked.
+
+  With a free Apple ID the app has to be signed again every 7 days: AltStore does it on its own while AltServer runs
+  on the same Wi-Fi, and Sideloadly can with its automatic refresh. A paid Apple Developer account signs it for a
+  year. Notifications and the background check work once the app is installed this way; iOS decides how often the
+  check runs, so they can come later than on Android. The app is not on the App Store or TestFlight: both need an
+  Apple Developer account and Apple's review, which may come later.
 
 ## Add a computer
 

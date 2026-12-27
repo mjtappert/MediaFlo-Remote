@@ -9,6 +9,9 @@ import 'package:mediaflo_remote/api/models.dart';
 import 'package:mediaflo_remote/api/remote_api.dart';
 import 'package:mediaflo_remote/data/computer.dart';
 import 'package:mediaflo_remote/data/computer_store.dart';
+import 'package:mediaflo_remote/state/app_prefs.dart';
+import 'package:mediaflo_remote/state/notifier.dart';
+import 'package:mediaflo_remote/ui/words.dart' as words_ui;
 import 'package:mediaflo_remote/data/pairing_link.dart';
 import 'package:mediaflo_remote/data/storage.dart';
 import 'package:mediaflo_remote/state/connection.dart';
@@ -27,6 +30,50 @@ const computer = Computer(id: 'a', name: 'Media server', address: 'media-server'
 RemoteApi apiWith(MockClientHandler handler) => RemoteApi(computer, client: MockClient(handler));
 
 void main() {
+  test('what is new at a computer since it was last seen, and nothing the first time', () async {
+    RemoteState state(List<Map<String, Object?>> looks, List<Map<String, Object?>> plugins, List<String> levels) =>
+        RemoteState.fromJson({
+          'api': 1, 'name': 'NAS', 'version': '1.19.0', 'looks': looks, 'plugins': plugins,
+          'items': [for (final (i, level) in levels.indexed) {'id': '/f$i', 'name': 'f$i.mkv', 'level': level}],
+        });
+    final store = SnapshotStore(MemoryStorage());
+    final first = state([{'key': 'a', 'summary': 'Applied 2 files.', 'running': false}],
+        [{'key': 'courier', 'title': 'Courier'}], ['ready']);
+    expect(await store.observe('nas', 'NAS', first), isEmpty);
+    final later = state([
+      {'key': 'a', 'summary': 'Applied 2 files.', 'running': false},
+      {'key': 'b', 'summary': 'Applied 3 files.', 'running': false},
+      {'key': 'c', 'summary': 'Looking…', 'running': true},
+    ], [], ['ready', 'orange', 'red']);
+    expect(await store.observe('nas', 'NAS', later),
+        [const Note('NAS', 'Applied 3 files.'), const Note('NAS', 'Courier is done.'), const Note('NAS', '2 files need a look.')]);
+    expect(await store.observe('nas', 'NAS', later), isEmpty);
+  });
+
+  test('how long ago, in a few words', () {
+    final now = DateTime(2026, 12, 26, 12);
+    expect(words_ui.Words.ago(now.subtract(const Duration(seconds: 3)), now), 'just now');
+    expect(words_ui.Words.ago(now.subtract(const Duration(seconds: 40)), now), '40 s ago');
+    expect(words_ui.Words.ago(now.subtract(const Duration(minutes: 5)), now), '5 min ago');
+    expect(words_ui.Words.ago(now.subtract(const Duration(hours: 3)), now), '3 h ago');
+    expect(words_ui.Words.ago(now.subtract(const Duration(days: 2)), now), '2 d ago');
+  });
+
+  test('the app keeps its own choices, notifications on until turned off', () async {
+    final storage = MemoryStorage();
+    final prefs = AppPrefs(storage);
+    await prefs.load();
+    expect(prefs.notifications, isTrue);
+    await prefs.setNotifications(false);
+    await prefs.setPinned('a', true);
+    await prefs.noteSeen('a', DateTime(2026, 12, 26, 12));
+    final again = AppPrefs(storage);
+    await again.load();
+    expect(again.notifications, isFalse);
+    expect(again.pinned, {'a'});
+    expect(again.lastSeen('a'), DateTime(2026, 12, 26, 12));
+  });
+
   test('appVersion matches pubspec.yaml', () {
     final line = File('pubspec.yaml').readAsLinesSync().firstWhere((l) => l.startsWith('version:'));
     expect(line.split(':').last.trim().split('+').first, appVersion);
@@ -270,6 +317,33 @@ void main() {
       expect(connection.error!.kind, RemoteErrorKind.wrongCode);
       expect(connection.state, isNotNull);
       expect(connection.polling, isFalse);
+      connection.dispose();
+    });
+
+    test('keeps what can wait for a computer that does not answer, and sends it once it does', () async {
+      var down = false;
+      final sent = <String>[];
+      final api = apiWith((r) async {
+        if (down) throw const SocketException('No route to host');
+        if (r.method == 'POST') {
+          sent.add('${(jsonDecode(r.body) as Map)['action']}');
+          return http.Response('{"ok": true, "message": ""}', 200);
+        }
+        return http.Response(jsonEncode(sampleState), 200);
+      });
+      final connection = RemoteConnection(computer, api: api, interval: const Duration(hours: 1));
+      await connection.refresh();
+      down = true;
+      await connection.refresh();
+      expect(connection.stale, isTrue);
+      expect((await connection.perform('run_automation')).ok, isTrue);
+      expect((await connection.perform('remove', {'items': ['/a.mkv']})).ok, isFalse);
+      expect(connection.waiting, ['run_automation']);
+      down = false;
+      await connection.refresh();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(sent, ['run_automation']);
+      expect(connection.waiting, isEmpty);
       connection.dispose();
     });
   });

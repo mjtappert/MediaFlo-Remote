@@ -70,7 +70,7 @@ class _PluginsTabState extends State<PluginsTab> {
             const SizedBox(height: 10),
           ],
           for (final a in shownActivity) Padding(padding: const EdgeInsets.only(bottom: 10), child: _ActivityCard(activity: a)),
-          if (panel != null) ..._body(context, connection, state, panel),
+          if (panel != null) ..._body(context, connection, state, panel, busy: panel.activityKeys.any(activity.containsKey)),
         ],
       ),
     );
@@ -93,7 +93,7 @@ class _PluginsTabState extends State<PluginsTab> {
     ]);
   }
 
-  List<Widget> _body(BuildContext context, RemoteConnection connection, RemoteState state, PluginPanel panel) {
+  List<Widget> _body(BuildContext context, RemoteConnection connection, RemoteState state, PluginPanel panel, {bool busy = false}) {
     final c = context.mf;
     if (!panel.open) {
       return [
@@ -120,7 +120,13 @@ class _PluginsTabState extends State<PluginsTab> {
     final notes = actionNotes(bar);
     final itemActions = panel.actions.any((a) => a.items);
     final allChosen = panel.items.isNotEmpty && panel.items.every((i) => _chosen.contains(i.id));
+    // While the plugin works, actions it can't take now are greyed; say so once, above them.
+    final limited = busy && panel.actions.any((a) => !a.enabled);
     return [
+      if (limited) ...[
+        MfBanner(key: const Key('pluginBusy'), level: 'accent', title: Words.pluginBusy(panel.name), detail: Words.pluginBusyDetail),
+        const SizedBox(height: 10),
+      ],
       if (bar.isNotEmpty) _grid(context, connection, panel, bar),
       for (final note in notes)
         Padding(

@@ -921,3 +921,70 @@ class MfChevronRight extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RotatedBox(quarterTurns: 3, child: MfChevron(color: color, size: size));
 }
+
+
+/// A button that acts only once held down for [duration], for what cannot be taken back, such as removing files or
+/// replacing ones already there. It fills from the left while held and empties if let go early. A screen reader's
+/// activate acts at once, since holding is hard there and the question was already read out.
+class MfHoldButton extends StatefulWidget {
+  const MfHoldButton({super.key, required this.label, required this.onConfirmed, this.danger = true,
+      this.duration = const Duration(milliseconds: 900)});
+
+  final String label;
+  final VoidCallback onConfirmed;
+  final bool danger;
+  final Duration duration;
+
+  @override
+  State<MfHoldButton> createState() => _MfHoldButtonState();
+}
+
+class _MfHoldButtonState extends State<MfHoldButton> with SingleTickerProviderStateMixin {
+  late final AnimationController _fill = AnimationController(vsync: this, duration: widget.duration)
+    ..addStatusListener((status) {
+      if (status == AnimationStatus.completed) widget.onConfirmed();
+    });
+
+  @override
+  void dispose() {
+    _fill.dispose();
+    super.dispose();
+  }
+
+  void _release() {
+    if (_fill.status != AnimationStatus.completed) _fill.reverse();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mf;
+    final tone = widget.danger ? c.level('red') : c.accent;
+    return Semantics(
+      button: true,
+      label: 'Hold to ${widget.label}',
+      onTap: widget.onConfirmed,
+      excludeSemantics: true,
+      child: Listener(
+        onPointerDown: (_) => _fill.forward(),
+        onPointerUp: (_) => _release(),
+        onPointerCancel: (_) => _release(),
+        child: AnimatedBuilder(
+          animation: _fill,
+          builder: (context, _) => Container(
+            constraints: const BoxConstraints(minWidth: 120, minHeight: 40),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(MfRadius.control),
+              border: Border.all(color: tone),
+              gradient: LinearGradient(colors: [tone, tone, Colors.transparent, Colors.transparent],
+                  stops: [0, _fill.value, _fill.value, 1]),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Text(_fill.value > 0.5 ? widget.label : 'Hold to ${widget.label}',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: _fill.value > 0.5 ? c.accentText : tone, fontSize: 14, fontWeight: FontWeight.w600)),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -2,16 +2,20 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:provider/provider.dart';
+
+import '../state/app_prefs.dart';
 import '../state/connection.dart';
 import '../state/theme_settings.dart';
 import '../theme/mf_colors.dart';
 import '../theme/mf_icon.dart';
 import '../theme/mf_theme.dart';
 import '../theme/widgets.dart';
+import 'file_page.dart';
 import 'words.dart';
 
 /// Asks before something hard to undo, as the desktop's question boxes do. True when the user agrees.
-Future<bool> confirm(BuildContext context, String message, {String? title, String ok = 'OK', bool danger = false}) async {
+Future<bool> confirm(BuildContext context, String message, {String? title, String ok = 'OK', bool danger = false, bool hold = false}) async {
   final answer = await showDialog<bool>(
     context: context,
     builder: (context) {
@@ -22,7 +26,11 @@ Future<bool> confirm(BuildContext context, String message, {String? title, Strin
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
         actions: [
           MfButton(label: Words.cancel, onPressed: () => Navigator.pop(context, false)),
-          MfButton(label: ok, primary: !danger, danger: danger, onPressed: () => Navigator.pop(context, true)),
+          // What cannot be taken back is held down to confirm, so a stray tap does not do it.
+          if (hold)
+            MfHoldButton(key: const Key('holdConfirm'), label: ok, danger: danger, onConfirmed: () => Navigator.pop(context, true))
+          else
+            MfButton(label: ok, primary: !danger, danger: danger, onPressed: () => Navigator.pop(context, true)),
         ],
       );
     },
@@ -303,6 +311,23 @@ class BarButton extends StatelessWidget {
 
 /// A show's or movie's poster from its public image address, at poster shape; a plain tile until it loads or when
 /// there is none.
+/// The poster large, over the page, until tapped.
+Future<void> showPoster(BuildContext context, String url) => showDialog<void>(
+      context: context,
+      builder: (context) => GestureDetector(
+        onTap: () => Navigator.pop(context),
+        child: Dialog(
+          key: const Key('posterView'),
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.all(24),
+          child: LayoutBuilder(builder: (context, room) {
+            final width = room.maxWidth < room.maxHeight / 1.5 ? room.maxWidth : room.maxHeight / 1.5;
+            return Center(child: InteractiveViewer(child: Poster(url: url, width: width)));
+          }),
+        ),
+      ),
+    );
+
 class Poster extends StatelessWidget {
   const Poster({super.key, required this.url, this.width = 92});
   final String url;
@@ -331,7 +356,17 @@ class Poster extends StatelessWidget {
 /// what is there. True when the files were sent to be applied.
 Future<bool> applyFiles(BuildContext context, RemoteConnection connection, List<String> ids) async {
   final name = connection.state?.name ?? '';
-  if (!await confirm(context, Words.applyAsk(ids.length, name), title: Words.applyTitle(name), ok: Words.apply)) return false;
+  // Review mode: several files are looked at one by one on their own pages, and applied there, instead of together.
+  if (ids.length > 1 && context.read<AppPrefs>().reviewMode) {
+    for (final id in ids) {
+      if (!context.mounted) return false;
+      final went = await Navigator.of(context).push<bool>(MaterialPageRoute(
+          builder: (_) => ChangeNotifierProvider.value(value: connection, child: FilePage(itemId: id))));
+      if (went == null && !context.mounted) return false;
+    }
+    return true;
+  }
+  if (!await confirm(context, Words.applyAsk(ids.length, name), title: Words.applyTitle(name), ok: Words.apply, hold: ids.length > 1)) return false;
   connection.dismissNotice();
   final result = await connection.run('apply', {'items': ids});
   final ask = result.data['confirm'];
@@ -345,7 +380,7 @@ Future<bool> applyFiles(BuildContext context, RemoteConnection connection, List<
   final question = result.message.split('\n').first;
   final details = [...files.take(12), if (files.length > 12) Words.andMore(files.length - 12), if (note.isNotEmpty) '', if (note.isNotEmpty) note];
   final replace = await confirm(context, [question, '', ...details].join('\n'),
-      title: ask['title'] is String ? ask['title'] as String : Words.replaceTitle, ok: Words.replace, danger: true);
+      title: ask['title'] is String ? ask['title'] as String : Words.replaceTitle, ok: Words.replace, danger: true, hold: true);
   if (!replace) {
     connection.tell(false, Words.nothingApplied);
     return false;

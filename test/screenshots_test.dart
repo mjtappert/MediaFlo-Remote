@@ -146,9 +146,33 @@ void main() {
       await tester.tap(find.widgetWithText(MfButton, 'Apply').last);
       await _settle(tester);
       await _save(tester, '2-files-replace-$suffix');
-      await tester.tap(find.widgetWithText(MfButton, 'Replace'));
+      // Replacing is held down to confirm: a tap does nothing, a long hold replaces.
+      await tester.tap(find.byKey(const Key('holdConfirm')));
+      await _settle(tester);
+      expect(find.byKey(const Key('holdConfirm')), findsOneWidget);
+      final hold = await tester.startGesture(tester.getCenter(find.byKey(const Key('holdConfirm'))));
+      await tester.pump(const Duration(milliseconds: 500));
+      await _save(tester, '2-files-replace-hold-$suffix');
+      await tester.pump(const Duration(milliseconds: 600));
+      await hold.up();
       await _settle(tester);
       expect([for (final a in applied) a['replace']], [null, true]);
+    });
+
+    testWidgets('file queue filters and search $suffix', (tester) async {
+      await _app(tester, mode);
+      await tester.tap(find.textContaining('File queue'));
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('filter-unmatched')));
+      await _settle(tester);
+      expect(find.text('movie_final_v2.mp4'), findsOneWidget);
+      expect(find.text('Firefly - S01E02 - The Train Job.mkv'), findsNothing);
+      await tester.tap(find.byKey(const Key('filter-all')));
+      await tester.enterText(find.byKey(const Key('fileSearch')), 'dune');
+      await _settle(tester);
+      expect(find.text('Dune (2021).mkv'), findsOneWidget);
+      expect(find.text('movie_final_v2.mp4'), findsNothing);
+      await _save(tester, '2-files-search-$suffix');
     });
 
     testWidgets('file list icons only $suffix', (tester) async {
@@ -310,6 +334,18 @@ void main() {
       await _settle(tester);
       await _save(tester, '22a-flow-entry-$suffix');
       await tester.tap(find.text('AutomationFlo'));
+      await _settle(tester);
+      // The first time, it says how to read it, until Got it.
+      expect(find.byKey(const Key('flowHelpCard')), findsOneWidget);
+      await _save(tester, '22h-flow-help-$suffix');
+      await tester.tap(find.byKey(const Key('flowGotIt')));
+      await _settle(tester);
+      expect(find.byKey(const Key('flowHelpCard')), findsNothing);
+      // Simplify on and off again: nothing in this sample is turned off, so every tile stays.
+      await tester.tap(find.byKey(const Key('flowSimplify')));
+      await _settle(tester);
+      expect(find.text('Watch folders'), findsWidgets);
+      await tester.tap(find.byKey(const Key('flowSimplify')));
       await _settle(tester);
       await _save(tester, '22-flow-$suffix');
       await tester.drag(find.byType(ListView).last, const Offset(0, -900));

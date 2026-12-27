@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../state/app_prefs.dart';
+import '../state/notifications.dart';
 import '../state/theme_settings.dart';
 import '../theme/mf_colors.dart';
 import '../theme/mf_icon.dart';
@@ -23,6 +25,7 @@ class AppSettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<ThemeSettings>();
+    final prefs = context.watch<AppPrefs>();
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: SafeArea(
@@ -44,6 +47,13 @@ class AppSettingsPage extends StatelessWidget {
                       (ThemeMode.dark, 'Dark', ''),
                     ],
                   ),
+                  _SwitchRow(
+                    key: const Key('themeFromComputer'),
+                    title: "Follow the computer's theme",
+                    detail: 'While connected, use the light or dark theme MediaFlo uses there (MediaFlo 1.19.0 or later)',
+                    value: prefs.themeFromComputer,
+                    onChanged: prefs.setThemeFromComputer,
+                  ),
                   const SizedBox(height: 10),
                   const _Heading('Button labels'),
                   _Choices<ButtonLabels>(
@@ -57,6 +67,31 @@ class AppSettingsPage extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: 14),
+            MfCard(
+              title: 'Applying and notifications',
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                _SwitchRow(
+                  key: const Key('notifications'),
+                  title: 'Notifications',
+                  detail: 'When a look applies files, a plugin is done, or files need a look there, from a check the app '
+                      'runs in the background',
+                  value: prefs.notifications,
+                  onChanged: (on) {
+                    prefs.setNotifications(on);
+                    Notifications.shared.schedule(on);
+                    if (on) Notifications.shared.ask();
+                  },
+                ),
+                _SwitchRow(
+                  key: const Key('reviewMode'),
+                  title: 'Review each file before applying several',
+                  detail: 'Applying several files opens each one in turn, to check it and apply it there',
+                  value: prefs.reviewMode,
+                  onChanged: prefs.setReviewMode,
+                ),
+              ]),
             ),
             const SizedBox(height: 14),
             const _About(),
@@ -211,6 +246,41 @@ class _Choices<T> extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+
+/// A setting turned on or off: its name, a line about it, and the switch, as MediaFlo's Settings rows.
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({super.key, required this.title, required this.detail, required this.value, required this.onChanged});
+  final String title;
+  final String detail;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mf;
+    return MergeSemantics(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => onChanged(!value),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: TextStyle(color: c.text, fontSize: 14, fontWeight: FontWeight.w500)),
+                const SizedBox(height: 2),
+                Text(detail, style: TextStyle(color: c.muted, fontSize: 12)),
+              ]),
+            ),
+            const SizedBox(width: 12),
+            MfSwitch(value: value, onChanged: onChanged),
+          ]),
+        ),
+      ),
     );
   }
 }

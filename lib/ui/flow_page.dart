@@ -12,6 +12,7 @@ import '../theme/mf_logo.dart';
 import '../theme/mf_theme.dart';
 import '../theme/widgets.dart';
 import 'common.dart';
+import '../state/app_prefs.dart';
 import 'words.dart';
 
 /// AutomationFlo on a phone (MediaFlo 1.18.4 and later): how files move into, through, and out of MediaFlo on that
@@ -69,8 +70,23 @@ class _FlowPageState extends State<FlowPage> {
   Widget build(BuildContext context) {
     final c = context.mf;
     final flow = _flow;
+    final prefs = context.watch<AppPrefs>();
     return Scaffold(
-      appBar: AppBar(title: const Text('AutomationFlo')),
+      appBar: AppBar(title: const Text('AutomationFlo'), actions: [
+        IconButton(
+          key: const Key('flowSimplify'),
+          tooltip: prefs.flowSimplify ? Words.flowShowAll : Words.flowSimplifyTip,
+          isSelected: prefs.flowSimplify,
+          icon: Icon(prefs.flowSimplify ? Icons.filter_alt : Icons.filter_alt_outlined, color: prefs.flowSimplify ? c.accent : c.text),
+          onPressed: () => prefs.setFlowSimplify(!prefs.flowSimplify),
+        ),
+        IconButton(
+          key: const Key('flowHelp'),
+          tooltip: Words.flowHelpTitle,
+          icon: Icon(Icons.help_outline, color: c.text),
+          onPressed: () => prefs.setFlowHelpSeen(!prefs.flowHelpSeen),
+        ),
+      ]),
       body: SafeArea(
         child: flow == null
             ? EmptyState(icon: 'flow', busy: _problem.isEmpty, title: _problem.isEmpty ? Words.loading : _problem)
@@ -80,19 +96,62 @@ class _FlowPageState extends State<FlowPage> {
   }
 
   Widget _lanes(MfColors c, Map<String, dynamic> flow) {
-    final nodes = _list(flow['nodes']);
-    final edges = _list(flow['edges']);
+    final prefs = context.watch<AppPrefs>();
+    var nodes = _list(flow['nodes']);
+    var edges = _list(flow['edges']);
+    var hidden = 0;
+    if (prefs.flowSimplify) {
+      // As MediaFlo's Simplify: what is turned off, and tiles left with no arrows but MediaFlo, are left out.
+      edges = [for (final edge in edges) if (!flag(edge['off'])) edge];
+      final linked = {for (final edge in edges) ...[str(edge['from']), str(edge['to'])], 'mediaflo'};
+      final kept = [for (final node in nodes) if (!flag(node['off']) && linked.contains(str(node['id']))) node];
+      hidden = nodes.length - kept.length;
+      nodes = kept;
+      final ids = {for (final node in nodes) str(node['id'])};
+      edges = [for (final edge in edges) if (ids.contains(str(edge['from'])) && ids.contains(str(edge['to']))) edge];
+    }
     final lanes = flow['lanes'] is List ? [for (final lane in flow['lanes'] as List) '$lane'] : const <String>[];
     final byId = {for (final node in nodes) str(node['id']): node};
     final problems = whole(flow['problems']);
     final children = <Widget>[
       MfBanner(level: problems > 0 ? 'orange' : 'ready', title: str(flow['summary']), detail: Words.flowHint),
       const SizedBox(height: 14),
+      if (!prefs.flowHelpSeen) ...[
+        Container(
+          key: const Key('flowHelpCard'),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: c.accent.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(MfRadius.card),
+            border: Border.all(color: c.accent.withValues(alpha: 0.35)),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(Words.flowHelpTitle, style: TextStyle(color: c.text, fontSize: 14, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 4),
+            const Muted(Words.flowHelpText),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(key: const Key('flowGotIt'), onPressed: () => prefs.setFlowHelpSeen(true), child: const Text(Words.flowGotIt)),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 14),
+      ],
+      if (flag(flow['empty'])) ...[
+        MfBanner(level: 'muted', title: Words.flowEmptyTitle, detail: Words.flowEmptyText),
+        const SizedBox(height: 14),
+      ],
+      if (hidden > 0) ...[
+        Center(child: Muted(Words.flowHidden(hidden), size: 11.5)),
+        const SizedBox(height: 10),
+      ],
     ];
+    final leading = children.length;
     for (var lane = 0; lane < lanes.length; lane++) {
       final members = [for (final node in nodes) if (whole(node['lane']) == lane) node];
       if (members.isEmpty) continue;
-      if (children.length > 2) {
+      if (children.length > leading) {
         children.add(Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Center(child: MfIcon('down', color: c.muted, size: 18)),
@@ -205,7 +264,23 @@ class _Tile extends StatelessWidget {
     final problem = str(node['problem']);
     // A dot only when something is other than fine: needs a look, working now, or turned off.
     final level = problem.isNotEmpty ? 'orange' : flag(node['busy']) ? 'accent' : flag(node['off']) ? 'muted' : '';
-    return Opacity(
+    // Read out as one: what it is, its state in words (the dot is only a color), and where it sends files.
+    final spoken = [
+      str(node['title']),
+      if (str(node['detail']).isNotEmpty) str(node['detail']),
+      if (problem.isNotEmpty) problem,
+      if (flag(node['busy'])) Words.flowWorking,
+      if (flag(node['off'])) Words.flowOff,
+      for (final edge in out)
+        ['${Words.flowSendsTo} ${str(nodes[str(edge['to'])]?['title'])}', if (str(edge['label']).isNotEmpty) str(edge['label']),
+            if (flag(edge['manual'])) Words.flowByHand, if (str(edge['problem']).isNotEmpty) str(edge['problem'])].join(', '),
+    ].join('. ');
+    return Semantics(
+      button: true,
+      label: spoken,
+      hint: Words.flowHint,
+      excludeSemantics: true,
+      child: Opacity(
       opacity: flag(node['off']) ? 0.6 : 1,
       child: Material(
         color: hub ? c.raised : c.panel,
@@ -238,6 +313,19 @@ class _Tile extends StatelessWidget {
                       maxLines: 2, overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: problem.isNotEmpty ? MfColors.warning : c.muted, fontSize: 12)),
                 ),
+              // A plugin at work: how far along, or a moving bar while it can't say (MediaFlo 1.19.0).
+              if (flag(node['busy']) && str(node['kind']) == 'plugin')
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, left: 44),
+                  child: LinearProgressIndicator(
+                    key: Key('flowProgress-${str(node['id'])}'),
+                    minHeight: 3,
+                    borderRadius: BorderRadius.circular(2),
+                    color: c.accent,
+                    backgroundColor: c.accent.withValues(alpha: 0.18),
+                    value: node['progress'] is num && (node['progress'] as num) >= 0 ? (node['progress'] as num).toDouble() : null,
+                  ),
+                ),
               if (out.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Padding(
@@ -250,6 +338,7 @@ class _Tile extends StatelessWidget {
             ]),
           ),
         ),
+      ),
       ),
     );
   }

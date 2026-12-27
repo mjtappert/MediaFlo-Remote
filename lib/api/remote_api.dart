@@ -74,6 +74,10 @@ class RemoteApi {
   /// Whether [host] is the computer's local network address rather than its Tailscale one.
   bool get local => secureHost(host);
 
+  /// Tries the computer's addresses from the first again on the next request, as Test connection does, so a local
+  /// address that answers again is used rather than staying on Tailscale.
+  void startOver() => _route = 0;
+
   /// How long an address is given before the next is tried, when there is another.
   static const _quick = Duration(seconds: 4);
 
@@ -102,8 +106,11 @@ class RemoteApi {
         'Content-Type': 'application/json',
       };
 
-  Future<RemoteState> fetchState() async {
-    final response = await _send((client, uri) => client.get(uri('/api/v1/state'), headers: _headers));
+  /// What the computer is doing. [view] asks for part of the file list: search, filter (review, matched, or
+  /// unmatched), and limit; MediaFlo before 1.19.0 ignores it and lists the first 500.
+  Future<RemoteState> fetchState([Map<String, String> view = const {}]) async {
+    final query = view.isEmpty ? '' : '?${Uri(queryParameters: view).query}';
+    final response = await _send((client, uri) => client.get(uri('/api/v1/state$query'), headers: _headers));
     final body = _decode(response);
     _throwForStatus(response.statusCode, body);
     if (response.statusCode != 200 || body == null) {

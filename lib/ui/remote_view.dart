@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import '../api/remote_api.dart';
 import '../data/computer.dart';
 import '../data/computer_store.dart';
+import '../state/app_prefs.dart';
 import '../state/connection.dart';
+import '../state/notifier.dart';
 import '../theme/mf_colors.dart';
 import '../theme/mf_icon.dart';
 import '../theme/mf_theme.dart';
@@ -46,7 +48,29 @@ class _RemoteViewState extends State<RemoteView> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _connection.addListener(_seen);
     if (widget.connection == null) _connection.start();
+  }
+
+  /// What was seen there last time, read before the first answer replaces it; and what is new since, shown once.
+  late final Future<Snapshot?> _before = context.read<AppPrefs>().lastSnapshot(widget.computer.id);
+  bool _compared = false;
+  List<Note> _since = const [];
+
+  /// Keeps when the computer last answered, for the computer menu, and what it showed, for what is new next time.
+  Future<void> _seen() async {
+    final when = _connection.lastSeen;
+    final state = _connection.state;
+    if (when == null || state == null || !mounted) return;
+    final prefs = context.read<AppPrefs>();
+    prefs.noteSeen(widget.computer.id, when);
+    prefs.noteComputerTheme(state.theme);
+    if (!_compared) {
+      _compared = true;
+      final since = whatsNew(widget.computer.name, await _before, state);
+      if (mounted && since.isNotEmpty) setState(() => _since = since);
+    }
+    if (mounted) prefs.noteState(widget.computer.id, state);
   }
 
   @override
@@ -62,6 +86,7 @@ class _RemoteViewState extends State<RemoteView> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _connection.removeListener(_seen);
     _connection.dispose();
     super.dispose();
   }
@@ -80,6 +105,16 @@ class _RemoteViewState extends State<RemoteView> with WidgetsBindingObserver {
               child: Semantics(
                 liveRegion: true,
                 child: GestureDetector(onTap: connection.dismissNotice, child: MfBanner(level: notice.level, title: notice.message)),
+              ),
+            ),
+          // What happened there since this phone last looked, until tapped away.
+          if (_since.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: GestureDetector(
+                key: const Key('sinceLastLook'),
+                onTap: () => setState(() => _since = const []),
+                child: MfBanner(level: 'accent', title: Words.sinceLastLook, detail: _since.map((note) => note.body).join('\n')),
               ),
             ),
           Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _Header(computer: widget.computer, connection: connection)),
@@ -160,16 +195,24 @@ class _Header extends StatelessWidget {
     final state = connection.state;
     final error = connection.error;
     final String subtitle;
-    if (error != null && state != null) {
-      // The phone keeps showing the last state through a dropped connection, and says why it is stale.
-      subtitle = error.message;
+    final seen = connection.lastSeen;
+    if (connection.stale) {
+      // The phone keeps showing the last state through a dropped connection, and says how old it is and why.
+      subtitle = [if (seen != null) Words.lastSeen(seen), if (error != null) error.message].join('  ·  ');
     } else if (state != null) {
-      final via = computer.routes.length > 1 ? (connection.api.local ? Words.viaLocal : Words.viaTailscale) : '';
-      subtitle = ['MediaFlo ${state.version}', if (via.isNotEmpty) via, if (state.message.isNotEmpty) state.message].join('  ·  ');
+      subtitle = ['MediaFlo ${state.version}', if (state.message.isNotEmpty) state.message].join('  ·  ');
     } else {
       subtitle = where(connection);
     }
-    final level = error != null ? 'red' : state != null ? 'ready' : 'orange';
+    final level = connection.stale ? 'orange' : error != null ? 'red' : state != null ? 'ready' : 'orange';
+    // How it is connected, always in sight: on the local network, over Tailscale, connecting, or not answering.
+    final (pill, pillIcon, pillLevel) = connection.stale
+        ? (Words.connectionStale, Icons.cloud_off_outlined, 'orange')
+        : state == null
+            ? (Words.connectingPill, Icons.sync, 'muted')
+            : connection.api.local
+                ? (Words.connectionLocal, Icons.wifi, 'ready')
+                : (Words.connectionTailscale, Icons.vpn_lock_outlined, 'accent');
     return Container(
       padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
       decoration: BoxDecoration(color: c.panel, borderRadius: BorderRadius.circular(12), border: Border.all(color: c.border)),
@@ -197,6 +240,8 @@ class _Header extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                         MfChevron(color: c.muted, size: 14),
+                        const SizedBox(width: 8),
+                        _ConnectionPill(key: const Key('connectionPill'), label: pill, icon: pillIcon, level: pillLevel),
                       ]),
                       const SizedBox(height: 2),
                       Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.muted, fontSize: 12)),
@@ -214,8 +259,12 @@ class _Header extends StatelessWidget {
           tooltip: Words.computerMenu,
           position: PopupMenuPosition.under,
           onSelected: (value) => _menu(context, value),
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'edit', child: Text(Words.edit)),
+          itemBuilder: (_) => [
+            const PopupMenuItem(value: 'test', child: Text(Words.testConnection)),
+            PopupMenuItem(
+                value: 'pin',
+                child: Text(context.read<AppPrefs>().pinned.contains(computer.id) ? Words.unpinComputer : Words.pinComputer)),
+            const PopupMenuItem(value: 'edit', child: Text(Words.edit)),
             PopupMenuItem(value: 'remove', child: Text(Words.delete)),
           ],
           child: Container(
@@ -234,7 +283,12 @@ class _Header extends StatelessWidget {
   }
 
   Future<void> _menu(BuildContext context, String value) async {
-    if (value == 'edit') {
+    if (value == 'test') {
+      await connection.test();
+    } else if (value == 'pin') {
+      final prefs = context.read<AppPrefs>();
+      await prefs.setPinned(computer.id, !prefs.pinned.contains(computer.id));
+    } else if (value == 'edit') {
       editComputer(context, computer);
     } else if (await confirm(context, Words.removeComputer(computer.name), title: Words.removeComputerTitle, ok: 'Remove', danger: true)) {
       if (context.mounted) await context.read<ComputerStore>().remove(computer.id);
@@ -250,7 +304,11 @@ Future<void> showComputerMenu(BuildContext context) async {
   final choice = await showMenuBelow<String>(
     context,
     [
-      for (final computer in store.computers)
+      // Pinned computers first, then the rest as they were added.
+      for (final computer in [
+        ...store.computers.where((computer) => context.read<AppPrefs>().pinned.contains(computer.id)),
+        ...store.computers.where((computer) => !context.read<AppPrefs>().pinned.contains(computer.id)),
+      ])
         PopupMenuItem(
           value: computer.id,
           height: 52,
@@ -262,8 +320,13 @@ Future<void> showComputerMenu(BuildContext context) async {
                 Text(computer.name,
                     style: TextStyle(color: c.text, fontSize: 14, fontWeight: computer.id == current ? FontWeight.w600 : FontWeight.w400)),
                 Text(addresses(computer), style: TextStyle(color: c.muted, fontSize: 11.5)),
+                Text(seenLine(context, computer), style: TextStyle(color: c.muted, fontSize: 11)),
               ]),
             ),
+            if (context.read<AppPrefs>().pinned.contains(computer.id)) ...[
+              MfIcon('pin', color: c.muted, size: 14),
+              const SizedBox(width: 6),
+            ],
             if (computer.id == current) MfIcon('check', color: c.accent, size: 16),
           ]),
         ),
@@ -283,5 +346,38 @@ Future<void> showComputerMenu(BuildContext context) async {
     Navigator.push(context, MaterialPageRoute(builder: (_) => const AddComputerPage()));
   } else {
     await store.select(choice);
+  }
+}
+
+
+/// When a computer last answered, for its line in the computer menu.
+String seenLine(BuildContext context, Computer computer) {
+  final when = context.read<AppPrefs>().lastSeen(computer.id);
+  return when == null ? Words.neverSeen : Words.lastSeen(when);
+}
+
+/// A small pill with how the phone reaches the computer now.
+class _ConnectionPill extends StatelessWidget {
+  const _ConnectionPill({super.key, required this.label, required this.icon, required this.level});
+  final String label;
+  final IconData icon;
+  final String level;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = context.mf.level(level);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: tone.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: tone.withValues(alpha: 0.4)),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 11, color: tone),
+        const SizedBox(width: 4),
+        Text(label, style: TextStyle(color: tone, fontSize: 10.5, fontWeight: FontWeight.w600)),
+      ]),
+    );
   }
 }

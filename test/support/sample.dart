@@ -190,6 +190,7 @@ final sampleFileDetails = {
     'editable': true, 'matched': true, 'score': 96, 'confidence': 'exact', 'source': 'TMDB', 'sourceKey': 'tmdb', 'sourceId': 1437,
     'link': 'https://www.themoviedb.org/tv/1437/season/1/episode/2', 'episodeOrder': '',
     'banner': {'level': 'ready', 'headline': 'Matched to TMDB · exact title · score 96', 'details': ''},
+    'summaries': {'diff': 'Applying: renames · moves · writes 6 tags · saves 2 server images'},
     'card': {'title': 'Firefly · 2002', 'meta': 'S01E02 · The Train Job · 2002-09-20',
              'overview': 'Having fallen on hard times, the crew of Serenity agrees to rob a train for a crime lord.'},
     'newName': 'Firefly - S01E02 - The Train Job.mkv', 'target': '/media/TV Shows/Main/Firefly (2002)/Season 01/Firefly - S01E02 - The Train Job.mkv',

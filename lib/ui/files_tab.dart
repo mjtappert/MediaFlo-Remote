@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -21,12 +23,44 @@ class FilesTab extends StatefulWidget {
 
 class _FilesTabState extends State<FilesTab> {
   final Set<String> _chosen = {};
+  final _search = TextEditingController();
+  Timer? _typing;
+  String _filter = '';
+  int _limit = 500;
+
+  @override
+  void dispose() {
+    _typing?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// Asks the computer for the files that match, a moment after typing stops.
+  void _ask(RemoteConnection connection, {bool now = false}) {
+    _typing?.cancel();
+    void send() => connection.setView({'search': _search.text.trim(), 'filter': _filter, if (_limit != 500) 'limit': '$_limit'});
+    now ? send() : _typing = Timer(const Duration(milliseconds: 400), send);
+  }
+
+  /// Whether [item] is one the search and filter ask for; MediaFlo 1.19.0 does this itself, earlier ones do not.
+  bool _wanted(FileItem item) {
+    final search = _search.text.trim().toLowerCase();
+    if (search.isNotEmpty && !item.name.toLowerCase().contains(search) && !item.newName.toLowerCase().contains(search)) return false;
+    return switch (_filter) {
+      'matched' => item.matched,
+      'unmatched' => !item.matched,
+      'review' => const {'orange', 'red', 'yellow'}.contains(item.level),
+      _ => true,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     final connection = context.watch<RemoteConnection>();
     final state = connection.state!;
-    final items = state.items;
+    final items = [for (final item in state.items) if (_wanted(item)) item];
+    final matching = state.itemMatches >= 0 ? state.itemMatches : items.length;
+    final asking = _search.text.trim().isNotEmpty || _filter.isNotEmpty;
     // Files that left the list there drop out of the selection.
     _chosen.retainAll({for (final i in items) i.id});
     final chosen = [for (final i in items) if (_chosen.contains(i.id) && !i.locked) i.id];
@@ -39,6 +73,57 @@ class _FilesTabState extends State<FilesTab> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
+          if (state.itemTotal > 0 || state.items.isNotEmpty) ...[
+            TextField(
+              key: const Key('fileSearch'),
+              controller: _search,
+              onChanged: (_) {
+                setState(() {});
+                _ask(connection);
+              },
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: Words.searchFiles,
+                prefixIcon: const Icon(Icons.search, size: 18),
+                suffixIcon: _search.text.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close, size: 18),
+                        onPressed: () {
+                          _search.clear();
+                          setState(() {});
+                          _ask(connection, now: true);
+                        }),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [
+                for (final (key, label) in const [('', Words.filterAll), ('review', Words.filterReview), ('matched', Words.filterMatched), ('unmatched', Words.filterUnmatched)])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      key: Key('filter-${key.isEmpty ? 'all' : key}'),
+                      label: Text(label, style: const TextStyle(fontSize: 12.5)),
+                      showCheckmark: false,
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      selected: _filter == key,
+                      onSelected: (_) {
+                        setState(() {
+                          _filter = key;
+                          _limit = 500;
+                        });
+                        _ask(connection, now: true);
+                      },
+                    ),
+                  ),
+              ]),
+            ),
+            const SizedBox(height: 8),
+          ],
           if (items.isNotEmpty) ...[
             Row(children: [
               CheckLabel(
@@ -49,14 +134,18 @@ class _FilesTabState extends State<FilesTab> {
                   if (on) _chosen.addAll([for (final i in items) if (!i.locked) i.id]);
                 }),
               ),
-              Expanded(child: Muted(chosen.isNotEmpty ? Words.selected(chosen.length) : (state.itemTotal > items.length ? Words.firstFiles(items.length, state.itemTotal) : Words.chooseFiles(items.length)), maxLines: 2)),
+              Expanded(child: Muted(chosen.isNotEmpty ? Words.selected(chosen.length)
+                  : matching > items.length || (asking && state.itemTotal > items.length) ? Words.showing(items.length, matching)
+                  : state.itemTotal > items.length ? Words.firstFiles(items.length, state.itemTotal) : Words.chooseFiles(items.length), maxLines: 2)),
             ]),
             const SizedBox(height: 4),
             const SizedBox(height: 10),
           ],
           MfListPanel(
             child: items.isEmpty
-                ? const SizedBox(height: 260, child: EmptyState(icon: 'file', title: Words.noFilesTitle, detail: Words.noFiles))
+                ? asking
+                    ? const SizedBox(height: 200, child: EmptyState(icon: 'search', title: Words.noMatchingFiles))
+                    : const SizedBox(height: 260, child: EmptyState(icon: 'file', title: Words.noFilesTitle, detail: Words.noFiles))
                 : Column(children: [
                     for (final item in items)
                       _FileRow(
@@ -72,6 +161,20 @@ class _FilesTabState extends State<FilesTab> {
                       ),
                   ]),
           ),
+          // A long list comes a few hundred at a time.
+          if (state.itemMatches > items.length && state.itemMatches > 0) ...[
+            const SizedBox(height: 10),
+            Center(
+              child: MfButton(
+                key: const Key('showMore'),
+                label: Words.showMore,
+                onPressed: () {
+                  setState(() => _limit += 500);
+                  _ask(connection, now: true);
+                },
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -141,7 +244,7 @@ class _FilesTabState extends State<FilesTab> {
   }
 
   Future<void> _remove(RemoteConnection connection, List<String> ids) async {
-    if (await confirm(context, Words.removeAsk(ids.length, connection.state!.name), title: Words.removeFilesTitle, ok: 'Remove', danger: true)) {
+    if (await confirm(context, Words.removeAsk(ids.length, connection.state!.name), title: Words.removeFilesTitle, ok: 'Remove', danger: true, hold: true)) {
       setState(_chosen.clear);
       await connection.perform('remove', {'items': ids});
     }

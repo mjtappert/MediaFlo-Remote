@@ -259,9 +259,12 @@ class _Header extends StatelessWidget {
           tooltip: Words.computerMenu,
           position: PopupMenuPosition.under,
           onSelected: (value) => _menu(context, value),
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'test', child: Text(Words.testConnection)),
-            PopupMenuItem(value: 'edit', child: Text(Words.edit)),
+          itemBuilder: (_) => [
+            const PopupMenuItem(value: 'test', child: Text(Words.testConnection)),
+            PopupMenuItem(
+                value: 'pin',
+                child: Text(context.read<AppPrefs>().pinned.contains(computer.id) ? Words.unpinComputer : Words.pinComputer)),
+            const PopupMenuItem(value: 'edit', child: Text(Words.edit)),
             PopupMenuItem(value: 'remove', child: Text(Words.delete)),
           ],
           child: Container(
@@ -282,6 +285,9 @@ class _Header extends StatelessWidget {
   Future<void> _menu(BuildContext context, String value) async {
     if (value == 'test') {
       await connection.test();
+    } else if (value == 'pin') {
+      final prefs = context.read<AppPrefs>();
+      await prefs.setPinned(computer.id, !prefs.pinned.contains(computer.id));
     } else if (value == 'edit') {
       editComputer(context, computer);
     } else if (await confirm(context, Words.removeComputer(computer.name), title: Words.removeComputerTitle, ok: 'Remove', danger: true)) {
@@ -298,7 +304,11 @@ Future<void> showComputerMenu(BuildContext context) async {
   final choice = await showMenuBelow<String>(
     context,
     [
-      for (final computer in store.computers)
+      // Pinned computers first, then the rest as they were added.
+      for (final computer in [
+        ...store.computers.where((computer) => context.read<AppPrefs>().pinned.contains(computer.id)),
+        ...store.computers.where((computer) => !context.read<AppPrefs>().pinned.contains(computer.id)),
+      ])
         PopupMenuItem(
           value: computer.id,
           height: 52,
@@ -313,6 +323,10 @@ Future<void> showComputerMenu(BuildContext context) async {
                 Text(seenLine(context, computer), style: TextStyle(color: c.muted, fontSize: 11)),
               ]),
             ),
+            if (context.read<AppPrefs>().pinned.contains(computer.id)) ...[
+              MfIcon('pin', color: c.muted, size: 14),
+              const SizedBox(width: 6),
+            ],
             if (computer.id == current) MfIcon('check', color: c.accent, size: 16),
           ]),
         ),

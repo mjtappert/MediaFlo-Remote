@@ -9,6 +9,8 @@ import 'package:mediaflo_remote/api/models.dart';
 import 'package:mediaflo_remote/api/remote_api.dart';
 import 'package:mediaflo_remote/data/computer.dart';
 import 'package:mediaflo_remote/data/computer_store.dart';
+import 'package:mediaflo_remote/state/app_prefs.dart';
+import 'package:mediaflo_remote/ui/words.dart' as words_ui;
 import 'package:mediaflo_remote/data/pairing_link.dart';
 import 'package:mediaflo_remote/data/storage.dart';
 import 'package:mediaflo_remote/state/connection.dart';
@@ -27,6 +29,30 @@ const computer = Computer(id: 'a', name: 'Media server', address: 'media-server'
 RemoteApi apiWith(MockClientHandler handler) => RemoteApi(computer, client: MockClient(handler));
 
 void main() {
+  test('how long ago, in a few words', () {
+    final now = DateTime(2026, 12, 26, 12);
+    expect(words_ui.Words.ago(now.subtract(const Duration(seconds: 3)), now), 'just now');
+    expect(words_ui.Words.ago(now.subtract(const Duration(seconds: 40)), now), '40 s ago');
+    expect(words_ui.Words.ago(now.subtract(const Duration(minutes: 5)), now), '5 min ago');
+    expect(words_ui.Words.ago(now.subtract(const Duration(hours: 3)), now), '3 h ago');
+    expect(words_ui.Words.ago(now.subtract(const Duration(days: 2)), now), '2 d ago');
+  });
+
+  test('the app keeps its own choices, notifications on until turned off', () async {
+    final storage = MemoryStorage();
+    final prefs = AppPrefs(storage);
+    await prefs.load();
+    expect(prefs.notifications, isTrue);
+    await prefs.setNotifications(false);
+    await prefs.setPinned('a', true);
+    await prefs.noteSeen('a', DateTime(2026, 12, 26, 12));
+    final again = AppPrefs(storage);
+    await again.load();
+    expect(again.notifications, isFalse);
+    expect(again.pinned, {'a'});
+    expect(again.lastSeen('a'), DateTime(2026, 12, 26, 12));
+  });
+
   test('appVersion matches pubspec.yaml', () {
     final line = File('pubspec.yaml').readAsLinesSync().firstWhere((l) => l.startsWith('version:'));
     expect(line.split(':').last.trim().split('+').first, appVersion);

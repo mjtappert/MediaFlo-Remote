@@ -74,6 +74,10 @@ class RemoteApi {
   /// Whether [host] is the computer's local network address rather than its Tailscale one.
   bool get local => secureHost(host);
 
+  /// Tries the computer's addresses from the first again on the next request, as Test connection does, so a local
+  /// address that answers again is used rather than staying on Tailscale.
+  void startOver() => _route = 0;
+
   /// How long an address is given before the next is tried, when there is another.
   static const _quick = Duration(seconds: 4);
 

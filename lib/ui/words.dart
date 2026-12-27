@@ -12,6 +12,24 @@ class Words {
   static const refresh = 'Refresh';
   static const computerMenu = 'This computer';
   static const refreshTip = 'Ask it again what it is doing now.';
+  static const testConnection = 'Test connection';
+  static const connectionLocal = 'Local network';
+  static const connectionTailscale = 'Tailscale';
+  static const connectingPill = 'Connecting';
+  static const connectionStale = 'Not answering';
+  static const neverSeen = 'Not seen yet';
+
+  /// How long ago, in a few words: just now, 40 s ago, 5 min ago, 3 h ago, or 2 d ago.
+  static String ago(DateTime when, [DateTime? now]) {
+    final gone = (now ?? DateTime.now()).difference(when);
+    if (gone.inSeconds < 10) return 'just now';
+    if (gone.inSeconds < 60) return '${gone.inSeconds} s ago';
+    if (gone.inMinutes < 60) return '${gone.inMinutes} min ago';
+    if (gone.inHours < 24) return '${gone.inHours} h ago';
+    return '${gone.inDays} d ago';
+  }
+
+  static String lastSeen(DateTime when) => 'Last seen ${ago(when)}';
   static const connecting = 'Connecting…';
   static const notConnected = 'Not connected';
   static const tryAgain = 'Try again';

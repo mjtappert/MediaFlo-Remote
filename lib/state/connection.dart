@@ -31,6 +31,7 @@ class RemoteConnection extends ChangeNotifier {
   bool _disposed = false;
   Timer? _timer;
   Notice? _notice;
+  DateTime? _lastSeen;
 
   /// What the last action said; cleared by the next action or when dismissed.
   Notice? get notice => _notice;
@@ -45,6 +46,12 @@ class RemoteConnection extends ChangeNotifier {
   bool get loading => _loading;
 
   bool get polling => _timer != null;
+
+  /// When the computer last answered; null until it has.
+  DateTime? get lastSeen => _lastSeen;
+
+  /// What is shown is older than a few looks: the computer has not answered since.
+  bool get stale => _state != null && (_error != null || (_lastSeen != null && DateTime.now().difference(_lastSeen!) > interval * 4));
 
   RemoteApi get api => _api;
 
@@ -73,6 +80,7 @@ class RemoteConnection extends ChangeNotifier {
       final state = await _api.fetchState();
       _state = state;
       _error = null;
+      _lastSeen = DateTime.now();
     } on RemoteException catch (e) {
       _error = e;
       // A wrong code or another version will not fix itself; stop asking until the user changes something.
@@ -83,6 +91,31 @@ class RemoteConnection extends ChangeNotifier {
       if (!_disposed) notifyListeners();
     }
   }
+
+  /// Tries every address again from the first, and says which answered and how quickly, or why none did.
+  Future<Notice> test() async {
+    _api.startOver();
+    final watch = Stopwatch()..start();
+    try {
+      final state = await _api.fetchState();
+      _state = state;
+      _error = null;
+      _lastSeen = DateTime.now();
+      // A computer that answers again is asked now and then again, as after a wrong code was fixed.
+      if (stopped) start();
+      _notice = Notice(true, _api.local
+          ? 'Answered on the local network in ${watch.elapsedMilliseconds} ms.'
+          : 'Answered over Tailscale in ${watch.elapsedMilliseconds} ms.');
+    } on RemoteException catch (e) {
+      _error = e;
+      _notice = Notice(false, e.message);
+    }
+    if (!_disposed) notifyListeners();
+    return _notice!;
+  }
+
+  /// Not asking now and then, as after a wrong code or with the app in the background.
+  bool get stopped => _timer == null && !_disposed;
 
   /// Runs an action on the computer and then refreshes. A computer that cannot be reached comes back as a refusal
   /// carrying the reason.

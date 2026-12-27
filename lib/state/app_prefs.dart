@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/storage.dart';
@@ -14,6 +16,8 @@ class AppPrefs extends ChangeNotifier {
   bool _reviewMode = false;
   bool _themeFromComputer = false;
   Set<String> _pinned = {};
+  Map<String, DateTime> _lastSeen = {};
+  final Map<String, DateTime> _savedSeen = {};
 
   /// AutomationFlo leaves out what is turned off.
   bool get flowSimplify => _flowSimplify;
@@ -30,6 +34,9 @@ class AppPrefs extends ChangeNotifier {
   /// The app's light or dark theme follows the computer's while connected.
   bool get themeFromComputer => _themeFromComputer;
 
+  /// When each computer last answered, by its ID.
+  DateTime? lastSeen(String id) => _lastSeen[id];
+
   /// The IDs of the computers pinned to the top of the list.
   Set<String> get pinned => Set.unmodifiable(_pinned);
 
@@ -42,6 +49,12 @@ class AppPrefs extends ChangeNotifier {
     _themeFromComputer = flag(await _storage.read('themeFromComputer'), false);
     final pinned = await _storage.read('pinned');
     _pinned = pinned == null || pinned.isEmpty ? {} : pinned.split(',').toSet();
+    try {
+      final seen = jsonDecode(await _storage.read('lastSeen') ?? '{}') as Map;
+      _lastSeen = {for (final entry in seen.entries) '${entry.key}': DateTime.tryParse('${entry.value}') ?? DateTime(2000)};
+    } on FormatException {
+      _lastSeen = {};
+    }
     notifyListeners();
   }
 
@@ -56,6 +69,15 @@ class AppPrefs extends ChangeNotifier {
   Future<void> setNotifications(bool on) => _set('notifications', on, () => _notifications = on);
   Future<void> setReviewMode(bool on) => _set('reviewMode', on, () => _reviewMode = on);
   Future<void> setThemeFromComputer(bool on) => _set('themeFromComputer', on, () => _themeFromComputer = on);
+
+  /// The computer [id] answered at [when]. Kept at once, and saved at most once a minute, since it answers every few seconds.
+  Future<void> noteSeen(String id, DateTime when) async {
+    _lastSeen[id] = when;
+    final saved = _savedSeen[id];
+    if (saved != null && when.difference(saved) < const Duration(minutes: 1)) return;
+    _savedSeen[id] = when;
+    await _storage.write('lastSeen', jsonEncode({for (final entry in _lastSeen.entries) entry.key: entry.value.toIso8601String()}));
+  }
 
   Future<void> setPinned(String id, bool pinned) async {
     pinned ? _pinned.add(id) : _pinned.remove(id);

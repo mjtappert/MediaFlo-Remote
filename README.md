@@ -15,6 +15,9 @@ Tailscale or on your local network. It does what the MediaFlo Remote window does
   anything is written. The rename can be undone in MediaFlo.
 - Follow and use plugins, such as Subtext reading subtitles, Courier sending files to a server and browsing its
   folders, or AniMatch.
+- See how files move on that computer with AutomationFlo, from a card on the Automation tab: where they come from,
+  what its plugins do with them, and where they end up, with what needs a look. Tap a tile for its folders and where
+  it is set up (with MediaFlo 1.18.4).
 - Pair several computers and switch between them from the header.
 
 Get it from the [releases page](https://github.com/mjtappert/MediaFlo-Remote/releases).
@@ -24,6 +27,10 @@ Get it from the [releases page](https://github.com/mjtappert/MediaFlo-Remote/rel
 | Automation | File queue | One file |
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/automation-dark.png" width="260" alt="Automation tab"> | <img src="docs/screenshots/file-list-dark.png" width="260" alt="File queue with matches and their source"> | <img src="docs/screenshots/file-dark.png" width="260" alt="One file's match and what applying will do"> |
+
+| AutomationFlo | Where files end up | A tile's card |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/automationflo-dark.png" width="260" alt="AutomationFlo: watch folders, files added by hand, and the AniMatch and Subtext plugins, each with where it sends files"> | <img src="docs/screenshots/automationflo-more-dark.png" width="260" alt="AutomationFlo further down: MediaFlo, media server artwork, Courier uploading, and the Movies and TV Shows folders"> | <img src="docs/screenshots/automationflo-card-dark.png" width="260" alt="Courier's card: what it does, where it uploads, and where it is set up"> |
 
 | Search again | Review matches | Batch rename |
 | :---: | :---: | :---: |

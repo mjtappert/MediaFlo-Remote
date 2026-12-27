@@ -7,6 +7,8 @@ import '../state/connection.dart';
 import '../theme/mf_colors.dart';
 import '../theme/widgets.dart';
 import 'common.dart';
+import 'flow_page.dart';
+import '../theme/mf_icon.dart';
 import 'words.dart';
 
 /// What automation is doing there, its buttons, and its recent looks file by file, each look folding open.
@@ -48,6 +50,26 @@ class _AutomationTabState extends State<AutomationTab> {
             MfButton(label: Words.retry, icon: 'search', tip: Words.retryTip, dense: true, onPressed: a.canRun ? () => connection.perform('look_again') : null),
             MfButton(label: Words.clear, icon: 'clear', tip: Words.clearTip, dense: true, onPressed: canClear ? () => connection.perform('clear_activity') : null),
             ],
+          ),
+          const SizedBox(height: 10),
+          // AutomationFlo: how files move there, with its plugins.
+          MfCard(
+            padding: 12,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => ChangeNotifierProvider.value(value: connection, child: const FlowPage())),
+            ),
+            child: Row(children: [
+              MfIcon('flow', color: context.mf.accent, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(Words.flowTitle, style: TextStyle(color: context.mf.text, fontSize: 14, fontWeight: FontWeight.w600)),
+                  const Muted(Words.flowTip, maxLines: 2),
+                ]),
+              ),
+              MfChevronRight(color: context.mf.muted),
+            ]),
           ),
           const SizedBox(height: 10),
           MfListPanel(

@@ -10,6 +10,7 @@ const Map<String, String> mfIconDrawings = {
   'check': '<path d="M3 8.5l3 3 7-7"/>',
   'clear': '<path d="M1.5 4.5h9M4.75 4.5V3h2.5v1.5"/><path d="M2.6 4.5l.6 8.6a1 1 0 0 0 1 .9h3.6a1 1 0 0 0 1-.9l.6-8.6"/><path d="M12.75 6.5h2.5M11.75 9.25h2.5M10.75 12h2.5"/>',
   'collapse': '<path d="M2.5 6H6V2.5M10 2.5V6h3.5M13.5 10H10v3.5M6 13.5V10H2.5"/>',
+  'disc': '<path d="M3.75 9a4.25 4.25 0 0 1 8.5 0M6.75 9a1.25 1.25 0 0 1 2.5 0"/><rect x="1.75" y="9" width="12.5" height="4.5" rx="1"/><path d="M4 11.25h4.5M11.5 11.25h.01"/>',
   'down': '<path d="M8 3v10M4 9l4 4 4-4"/>',
   'edit': '<path d="M10.5 2.75l2.75 2.75-7.25 7.25-3.25.5.5-3.25z"/><path d="M9 4.25l2.75 2.75"/>',
   'expand': '<path d="M6 2.5H2.5V6M13.5 6V2.5H10M10 13.5h3.5V10M2.5 10v3.5H6"/>',

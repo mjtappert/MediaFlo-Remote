@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../data/computer_store.dart';
 import '../state/app_prefs.dart';
 import '../state/notifications.dart';
 import '../state/theme_settings.dart';
@@ -13,6 +14,7 @@ import '../theme/mf_theme.dart';
 import '../theme/widgets.dart';
 import '../version.dart';
 import 'common.dart';
+import 'words.dart';
 
 Future<void> showAppSettings(BuildContext context) =>
     Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const AppSettingsPage()));
@@ -50,10 +52,19 @@ class AppSettingsPage extends StatelessWidget {
                   _SwitchRow(
                     key: const Key('themeFromComputer'),
                     title: "Follow the computer's theme",
-                    detail: 'While connected, use the light or dark theme MediaFlo uses there (MediaFlo 1.19.0 or later)',
+                    detail: "Use MediaFlo's colors on the computer shown, light or dark and a theme's own, such as Omarchy's "
+                        "(MediaFlo 1.19.1 or later). A computer's gear menu can keep its colors for every computer instead.",
                     value: prefs.themeFromComputer,
                     onChanged: prefs.setThemeFromComputer,
                   ),
+                  if (prefs.themeFromComputer && prefs.colorsFrom.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Text(
+                          Words.colorsFrom(context.watch<ComputerStore>().computers
+                              .where((computer) => computer.id == prefs.colorsFrom).map((computer) => computer.name).firstOrNull ?? '?'),
+                          style: TextStyle(color: context.mf.muted, fontSize: 12)),
+                    ),
                   const SizedBox(height: 10),
                   const _Heading('Button labels'),
                   _Choices<ButtonLabels>(

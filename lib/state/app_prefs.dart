@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../api/models.dart';
@@ -16,7 +18,7 @@ class AppPrefs extends ChangeNotifier {
   bool _flowHelpSeen = false;
   bool _notifications = true;
   bool _reviewMode = false;
-  bool _themeFromComputer = false;
+  bool _themeFromComputer = true;
   Set<String> _pinned = {};
   Map<String, DateTime> _lastSeen = {};
   Set<String> _openCards = {'match', 'changes'};
@@ -38,14 +40,41 @@ class AppPrefs extends ChangeNotifier {
   /// The app's light or dark theme follows the computer's while connected.
   bool get themeFromComputer => _themeFromComputer;
 
-  /// The theme the computer shown uses, "light" or "dark", or "" before it says; not kept.
-  String get computerTheme => _computerTheme;
-  String _computerTheme = '';
+  // Each computer's theme as it last said, by ID: {"theme": "light" or "dark", and its palette's keys}; kept, so the
+  // colors of a computer chosen for everywhere are there while another, or none, is connected.
+  Map<String, Map<String, String>> _themes = {};
+  String _shownId = '';
+  String _colorsFrom = '';
 
-  void noteComputerTheme(String theme) {
-    if (theme == _computerTheme) return;
-    _computerTheme = theme;
-    if (_themeFromComputer) notifyListeners();
+  /// The computer whose colors the app uses whichever computer is shown, or "" to follow each one in turn.
+  String get colorsFrom => _colorsFrom;
+
+  Map<String, String> get _source => _themes[_colorsFrom.isNotEmpty ? _colorsFrom : _shownId] ?? const {};
+
+  /// The theme the app follows, "light" or "dark", or "" before the computer says.
+  String get computerTheme => _source['theme'] ?? '';
+
+  /// The colors the app follows, {"background", "foreground", "accent"}; empty before the computer sends them.
+  Map<String, String> get computerPalette => {for (final entry in _source.entries) if (entry.key != 'theme') entry.key: entry.value};
+
+  /// Computer [id], now shown, uses [theme] and [palette]. Kept, and saved when it changes.
+  void noteComputerTheme(String id, String theme, [Map<String, String> palette = const {}]) {
+    final now = {'theme': theme, ...palette};
+    final changed = !mapEquals(now, _themes[id]);
+    final switched = id != _shownId;
+    _shownId = id;
+    if (changed) {
+      _themes[id] = now;
+      unawaited(_storage.write('computerThemes', jsonEncode(_themes)));
+    }
+    if (_themeFromComputer && (changed || (switched && _colorsFrom.isEmpty))) notifyListeners();
+  }
+
+  /// Use computer [id]'s colors for every computer, or with "" follow each one shown.
+  Future<void> setColorsFrom(String id) async {
+    _colorsFrom = id;
+    notifyListeners();
+    await _storage.write('colorsFrom', id);
   }
 
   /// Which cards on a file's page are open, kept between files: the match and the changes at first.
@@ -68,7 +97,14 @@ class AppPrefs extends ChangeNotifier {
     _flowHelpSeen = flag(await _storage.read('flowHelpSeen'), false);
     _notifications = flag(await _storage.read('notifications'), true);
     _reviewMode = flag(await _storage.read('reviewMode'), false);
-    _themeFromComputer = flag(await _storage.read('themeFromComputer'), false);
+    _themeFromComputer = flag(await _storage.read('themeFromComputer'), true);
+    _colorsFrom = await _storage.read('colorsFrom') ?? '';
+    try {
+      final themes = jsonDecode(await _storage.read('computerThemes') ?? '{}') as Map;
+      _themes = {for (final entry in themes.entries) '${entry.key}': {for (final value in (entry.value as Map).entries) '${value.key}': '${value.value}'}};
+    } on Object {
+      _themes = {};
+    }
     final pinned = await _storage.read('pinned');
     _pinned = pinned == null || pinned.isEmpty ? {} : pinned.split(',').toSet();
     final cards = await _storage.read('openCards');

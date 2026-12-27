@@ -15,6 +15,8 @@ class Words {
   static const testConnection = 'Test connection';
   static const sinceLastLook = 'Since you last looked';
   static const pinComputer = 'Pin to the top';
+  static const colorsEverywhere = 'Use its colors for every computer';
+  static String colorsFrom(String name) => 'Using $name\'s colors for every computer. Choose it again in its gear menu to follow each computer.';
   static const unpinComputer = 'Unpin';
   static String pluginBusy(String name) => '$name is busy';
   static const pluginBusyDetail = 'Some of its actions wait until it is done. Its progress is above.';

@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../api/models.dart';
 import '../api/remote_api.dart';
+import '../state/app_prefs.dart';
 import '../state/connection.dart';
 import '../theme/mf_colors.dart';
 import '../theme/mf_icon.dart';
@@ -42,7 +43,8 @@ class _FilePageState extends State<FilePage> {
   bool _searchOpen = false;
 
   /// The cards that are open; Match and What applying changes start open.
-  final Set<String> _open = {'match', 'changes'};
+  // Which cards are open, as last left (AppPrefs.openCards).
+  late final Set<String> _open = {...context.read<AppPrefs>().openCards};
   bool _allFields = false;
   final Set<String> _expandedFields = {};
 
@@ -152,7 +154,10 @@ class _FilePageState extends State<FilePage> {
     );
   }
 
-  void _toggle(String card) => setState(() => _open.contains(card) ? _open.remove(card) : _open.add(card));
+  void _toggle(String card) {
+    setState(() => _open.contains(card) ? _open.remove(card) : _open.add(card));
+    context.read<AppPrefs>().setOpenCards(_open);
+  }
 
   /// The poster, what the file is, its status, and Apply this file.
   Widget _header(MfColors c, FileDetails d) {

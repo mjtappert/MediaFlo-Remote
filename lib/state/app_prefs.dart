@@ -17,6 +17,7 @@ class AppPrefs extends ChangeNotifier {
   bool _themeFromComputer = false;
   Set<String> _pinned = {};
   Map<String, DateTime> _lastSeen = {};
+  Set<String> _openCards = {'match', 'changes'};
   final Map<String, DateTime> _savedSeen = {};
 
   /// AutomationFlo leaves out what is turned off.
@@ -44,6 +45,14 @@ class AppPrefs extends ChangeNotifier {
     if (_themeFromComputer) notifyListeners();
   }
 
+  /// Which cards on a file's page are open, kept between files: the match and the changes at first.
+  Set<String> get openCards => Set.unmodifiable(_openCards);
+
+  Future<void> setOpenCards(Set<String> cards) async {
+    _openCards = {...cards};
+    await _storage.write('openCards', _openCards.join(','));
+  }
+
   /// When each computer last answered, by its ID.
   DateTime? lastSeen(String id) => _lastSeen[id];
 
@@ -59,6 +68,8 @@ class AppPrefs extends ChangeNotifier {
     _themeFromComputer = flag(await _storage.read('themeFromComputer'), false);
     final pinned = await _storage.read('pinned');
     _pinned = pinned == null || pinned.isEmpty ? {} : pinned.split(',').toSet();
+    final cards = await _storage.read('openCards');
+    if (cards != null) _openCards = cards.isEmpty ? {} : cards.split(',').toSet();
     try {
       final seen = jsonDecode(await _storage.read('lastSeen') ?? '{}') as Map;
       _lastSeen = {for (final entry in seen.entries) '${entry.key}': DateTime.tryParse('${entry.value}') ?? DateTime(2000)};

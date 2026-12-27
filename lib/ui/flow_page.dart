@@ -264,7 +264,23 @@ class _Tile extends StatelessWidget {
     final problem = str(node['problem']);
     // A dot only when something is other than fine: needs a look, working now, or turned off.
     final level = problem.isNotEmpty ? 'orange' : flag(node['busy']) ? 'accent' : flag(node['off']) ? 'muted' : '';
-    return Opacity(
+    // Read out as one: what it is, its state in words (the dot is only a color), and where it sends files.
+    final spoken = [
+      str(node['title']),
+      if (str(node['detail']).isNotEmpty) str(node['detail']),
+      if (problem.isNotEmpty) problem,
+      if (flag(node['busy'])) Words.flowWorking,
+      if (flag(node['off'])) Words.flowOff,
+      for (final edge in out)
+        ['${Words.flowSendsTo} ${str(nodes[str(edge['to'])]?['title'])}', if (str(edge['label']).isNotEmpty) str(edge['label']),
+            if (flag(edge['manual'])) Words.flowByHand, if (str(edge['problem']).isNotEmpty) str(edge['problem'])].join(', '),
+    ].join('. ');
+    return Semantics(
+      button: true,
+      label: spoken,
+      hint: Words.flowHint,
+      excludeSemantics: true,
+      child: Opacity(
       opacity: flag(node['off']) ? 0.6 : 1,
       child: Material(
         color: hub ? c.raised : c.panel,
@@ -322,6 +338,7 @@ class _Tile extends StatelessWidget {
             ]),
           ),
         ),
+      ),
       ),
     );
   }

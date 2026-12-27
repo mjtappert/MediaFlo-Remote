@@ -205,6 +205,8 @@ class Words {
   static String flowHidden(int count) => count == 1 ? '1 tile turned off, not shown' : '$count tiles turned off, not shown';
   static const flowByHand = 'by hand';
   static const flowOff = 'off';
+  static const flowWorking = 'working';
+  static const flowSendsTo = 'Sends to';
   static String flowSetUpIn(String page) => 'Set up there in Settings, ${settingsPages[page] ?? page}';
   static String flowSetUpInPlugin(String label) => 'Set up there: $label';
   static const settingsPages = {

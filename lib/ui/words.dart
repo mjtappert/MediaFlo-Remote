@@ -13,6 +13,14 @@ class Words {
   static const computerMenu = 'This computer';
   static const refreshTip = 'Ask it again what it is doing now.';
   static const testConnection = 'Test connection';
+  static const searchFiles = 'Search the file queue';
+  static const filterAll = 'All';
+  static const filterReview = 'Needs a look';
+  static const filterMatched = 'Matched';
+  static const filterUnmatched = 'Not matched';
+  static const showMore = 'Show more';
+  static const noMatchingFiles = 'No files match';
+  static String showing(int shown, int matching) => 'Showing $shown of $matching';
   static const connectionLocal = 'Local network';
   static const connectionTailscale = 'Tailscale';
   static const connectingPill = 'Connecting';

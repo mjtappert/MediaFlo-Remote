@@ -25,6 +25,7 @@ class RemoteState {
     required this.places,
     this.itemTotal = 0,
     this.theme = '',
+    this.itemMatches = -1,
   });
 
   final int api;
@@ -43,6 +44,9 @@ class RemoteState {
 
   /// How many files are in the queue there; MediaFlo 1.18.3 and later list only the first few hundred in [items].
   final int itemTotal;
+
+  /// How many files match the search and filter asked for; -1 from MediaFlo before 1.19.0, which does not filter.
+  final int itemMatches;
 
   /// "light" or "dark", the theme MediaFlo uses there (MediaFlo 1.19.0 and later); "" when it does not say.
   final String theme;
@@ -63,6 +67,7 @@ class RemoteState {
         places: _list(j['places'], Place.fromJson),
         itemTotal: (_num(j['itemTotal']) ?? 0).toInt(),
         theme: _str(j['theme']),
+        itemMatches: (_num(j['itemMatches']) ?? -1).toInt(),
       );
 }
 

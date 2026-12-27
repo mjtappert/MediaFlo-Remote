@@ -159,6 +159,22 @@ void main() {
       expect([for (final a in applied) a['replace']], [null, true]);
     });
 
+    testWidgets('file queue filters and search $suffix', (tester) async {
+      await _app(tester, mode);
+      await tester.tap(find.textContaining('File queue'));
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('filter-unmatched')));
+      await _settle(tester);
+      expect(find.text('movie_final_v2.mp4'), findsOneWidget);
+      expect(find.text('Firefly - S01E02 - The Train Job.mkv'), findsNothing);
+      await tester.tap(find.byKey(const Key('filter-all')));
+      await tester.enterText(find.byKey(const Key('fileSearch')), 'dune');
+      await _settle(tester);
+      expect(find.text('Dune (2021).mkv'), findsOneWidget);
+      expect(find.text('movie_final_v2.mp4'), findsNothing);
+      await _save(tester, '2-files-search-$suffix');
+    });
+
     testWidgets('file list icons only $suffix', (tester) async {
       await _app(tester, mode, labels: ButtonLabels.icons);
       await tester.tap(find.textContaining('File queue'));

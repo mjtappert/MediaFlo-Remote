@@ -106,8 +106,11 @@ class RemoteApi {
         'Content-Type': 'application/json',
       };
 
-  Future<RemoteState> fetchState() async {
-    final response = await _send((client, uri) => client.get(uri('/api/v1/state'), headers: _headers));
+  /// What the computer is doing. [view] asks for part of the file list: search, filter (review, matched, or
+  /// unmatched), and limit; MediaFlo before 1.19.0 ignores it and lists the first 500.
+  Future<RemoteState> fetchState([Map<String, String> view = const {}]) async {
+    final query = view.isEmpty ? '' : '?${Uri(queryParameters: view).query}';
+    final response = await _send((client, uri) => client.get(uri('/api/v1/state$query'), headers: _headers));
     final body = _decode(response);
     _throwForStatus(response.statusCode, body);
     if (response.statusCode != 200 || body == null) {

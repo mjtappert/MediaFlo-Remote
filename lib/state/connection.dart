@@ -32,6 +32,7 @@ class RemoteConnection extends ChangeNotifier {
   Timer? _timer;
   Notice? _notice;
   DateTime? _lastSeen;
+  Map<String, String> _view = const {};
 
   /// What the last action said; cleared by the next action or when dismissed.
   Notice? get notice => _notice;
@@ -46,6 +47,15 @@ class RemoteConnection extends ChangeNotifier {
   bool get loading => _loading;
 
   bool get polling => _timer != null;
+
+  /// The part of the file list asked for: search, filter, and limit (see RemoteApi.fetchState).
+  Map<String, String> get view => _view;
+
+  /// Asks for another part of the file list from now on, and at once.
+  Future<void> setView(Map<String, String> view) async {
+    _view = {for (final entry in view.entries) if (entry.value.isNotEmpty) entry.key: entry.value};
+    await refresh();
+  }
 
   /// When the computer last answered; null until it has.
   DateTime? get lastSeen => _lastSeen;
@@ -77,7 +87,7 @@ class RemoteConnection extends ChangeNotifier {
       notifyListeners();
     }
     try {
-      final state = await _api.fetchState();
+      final state = await _api.fetchState(_view);
       _state = state;
       _error = null;
       _lastSeen = DateTime.now();

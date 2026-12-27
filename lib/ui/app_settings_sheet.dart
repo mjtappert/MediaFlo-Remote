@@ -75,8 +75,8 @@ class AppSettingsPage extends StatelessWidget {
                 _SwitchRow(
                   key: const Key('notifications'),
                   title: 'Notifications',
-                  detail: 'When automation applies files, a plugin finishes or fails, or files need a look, while the app '
-                      'checks in the background',
+                  detail: 'When a look applies files, a plugin is done, or files need a look there, from a check the app '
+                      'runs in the background',
                   value: prefs.notifications,
                   onChanged: (on) {
                     prefs.setNotifications(on);

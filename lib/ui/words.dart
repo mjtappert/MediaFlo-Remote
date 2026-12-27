@@ -160,6 +160,18 @@ class Words {
   static const flowHint = 'Tap a tile to see what it does, its folders, and where it is set up.';
   static const flowNeedsNewer = 'AutomationFlo needs MediaFlo 1.18.4 or later on that computer.';
   static const flowMissing = 'This folder is not there';
+  static const flowSimplify = 'Simplify';
+  static const flowSimplifyTip = 'Leave out what is turned off, so only what happens now shows';
+  static const flowShowAll = 'Show everything';
+  static const flowHelpTitle = 'How to read AutomationFlo';
+  static const flowHelpText = 'Files move down the page: where they come from, the plugins that prepare them, MediaFlo, '
+      'what sends them on, and where they end up. Each tile lists where it sends files: what happens by hand says so, '
+      'orange needs a look, and a dot means it is working (blue), turned off (gray), or needs a look (orange).';
+  static const flowGotIt = 'Got it';
+  static const flowEmptyTitle = 'Not much to show yet';
+  static const flowEmptyText = 'Files added by hand go through MediaFlo to its folders. On that computer, choose watch '
+      'folders in Settings, Automation, or add plugins, and AutomationFlo shows where else files come from and go.';
+  static String flowHidden(int count) => count == 1 ? '1 tile turned off, not shown' : '$count tiles turned off, not shown';
   static const flowByHand = 'by hand';
   static const flowOff = 'off';
   static String flowSetUpIn(String page) => 'Set up there in Settings, ${settingsPages[page] ?? page}';

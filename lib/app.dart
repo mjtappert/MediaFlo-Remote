@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import 'data/computer.dart';
 import 'data/computer_store.dart';
+import 'data/storage.dart';
+import 'state/app_prefs.dart';
 import 'state/connection.dart';
 import 'state/theme_settings.dart';
 import 'theme/mf_colors.dart';
@@ -12,10 +14,14 @@ import 'ui/home_page.dart';
 
 /// The app, given its stores so tests can supply their own.
 class MediaFloRemoteApp extends StatelessWidget {
-  const MediaFloRemoteApp({super.key, required this.computers, required this.themeSettings, this.connectionFor, this.fontFallback});
+  MediaFloRemoteApp({super.key, required this.computers, required this.themeSettings, AppPrefs? prefs, this.connectionFor, this.fontFallback})
+      : prefs = prefs ?? AppPrefs(MemoryStorage());
 
   final ComputerStore computers;
   final ThemeSettings themeSettings;
+
+  /// The app's own choices, such as notifications; kept in memory when none are given, as in tests.
+  final AppPrefs prefs;
   final RemoteConnection Function(Computer computer)? connectionFor;
 
   /// Fonts for characters the platform font lacks; the screenshot renderer passes one.
@@ -27,6 +33,7 @@ class MediaFloRemoteApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider.value(value: computers),
         ChangeNotifierProvider.value(value: themeSettings),
+        ChangeNotifierProvider.value(value: prefs),
       ],
       child: Consumer<ThemeSettings>(
         builder: (context, settings, _) => MaterialApp(

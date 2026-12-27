@@ -311,6 +311,18 @@ void main() {
       await _save(tester, '22a-flow-entry-$suffix');
       await tester.tap(find.text('AutomationFlo'));
       await _settle(tester);
+      // The first time, it says how to read it, until Got it.
+      expect(find.byKey(const Key('flowHelpCard')), findsOneWidget);
+      await _save(tester, '22h-flow-help-$suffix');
+      await tester.tap(find.byKey(const Key('flowGotIt')));
+      await _settle(tester);
+      expect(find.byKey(const Key('flowHelpCard')), findsNothing);
+      // Simplify on and off again: nothing in this sample is turned off, so every tile stays.
+      await tester.tap(find.byKey(const Key('flowSimplify')));
+      await _settle(tester);
+      expect(find.text('Watch folders'), findsWidgets);
+      await tester.tap(find.byKey(const Key('flowSimplify')));
+      await _settle(tester);
       await _save(tester, '22-flow-$suffix');
       await tester.drag(find.byType(ListView).last, const Offset(0, -900));
       await _save(tester, '22b-flow-down-$suffix');

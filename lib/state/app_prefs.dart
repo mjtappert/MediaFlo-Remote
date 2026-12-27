@@ -1,0 +1,65 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../data/storage.dart';
+
+/// The app's own choices, kept on the phone: how AutomationFlo is drawn, notifications, review mode, the computers
+/// pinned to the top, and whether the theme follows the computer's.
+class AppPrefs extends ChangeNotifier {
+  AppPrefs(this._storage);
+
+  final Storage _storage;
+  bool _flowSimplify = false;
+  bool _flowHelpSeen = false;
+  bool _notifications = true;
+  bool _reviewMode = false;
+  bool _themeFromComputer = false;
+  Set<String> _pinned = {};
+
+  /// AutomationFlo leaves out what is turned off.
+  bool get flowSimplify => _flowSimplify;
+
+  /// The help AutomationFlo shows the first time was read.
+  bool get flowHelpSeen => _flowHelpSeen;
+
+  /// Notifications when automation applies files, a plugin finishes or fails, or files need a look. On until turned off.
+  bool get notifications => _notifications;
+
+  /// Applying several files at once first opens each one's page, so each is looked at before it is applied.
+  bool get reviewMode => _reviewMode;
+
+  /// The app's light or dark theme follows the computer's while connected.
+  bool get themeFromComputer => _themeFromComputer;
+
+  /// The IDs of the computers pinned to the top of the list.
+  Set<String> get pinned => Set.unmodifiable(_pinned);
+
+  Future<void> load() async {
+    bool flag(String? value, bool fallback) => value == null ? fallback : value == 'true';
+    _flowSimplify = flag(await _storage.read('flowSimplify'), false);
+    _flowHelpSeen = flag(await _storage.read('flowHelpSeen'), false);
+    _notifications = flag(await _storage.read('notifications'), true);
+    _reviewMode = flag(await _storage.read('reviewMode'), false);
+    _themeFromComputer = flag(await _storage.read('themeFromComputer'), false);
+    final pinned = await _storage.read('pinned');
+    _pinned = pinned == null || pinned.isEmpty ? {} : pinned.split(',').toSet();
+    notifyListeners();
+  }
+
+  Future<void> _set(String key, bool value, void Function() apply) async {
+    apply();
+    notifyListeners();
+    await _storage.write(key, '$value');
+  }
+
+  Future<void> setFlowSimplify(bool on) => _set('flowSimplify', on, () => _flowSimplify = on);
+  Future<void> setFlowHelpSeen(bool seen) => _set('flowHelpSeen', seen, () => _flowHelpSeen = seen);
+  Future<void> setNotifications(bool on) => _set('notifications', on, () => _notifications = on);
+  Future<void> setReviewMode(bool on) => _set('reviewMode', on, () => _reviewMode = on);
+  Future<void> setThemeFromComputer(bool on) => _set('themeFromComputer', on, () => _themeFromComputer = on);
+
+  Future<void> setPinned(String id, bool pinned) async {
+    pinned ? _pinned.add(id) : _pinned.remove(id);
+    notifyListeners();
+    await _storage.write('pinned', _pinned.join(','));
+  }
+}

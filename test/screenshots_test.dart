@@ -366,6 +366,18 @@ void main() {
       await _save(tester, '22d-flow-plugin-$suffix');
     });
 
+    testWidgets('computer gear menu $suffix', (tester) async {
+      await _app(tester, mode);
+      await tester.tap(find.byTooltip('This computer'));
+      await _settle(tester);
+      await tester.tap(find.text('Use its colors everywhere'));
+      await _settle(tester);
+      await tester.tap(find.byTooltip('This computer'));
+      await _settle(tester);
+      expect(find.byKey(const Key('holdConfirm')), findsNothing);
+      await _save(tester, '8b-gear-$suffix');
+    });
+
     testWidgets('app settings $suffix', (tester) async {
       await _app(tester, mode);
       await tester.tap(find.byTooltip('App settings'));

@@ -259,20 +259,21 @@ class _Header extends StatelessWidget {
           tooltip: Words.computerMenu,
           position: PopupMenuPosition.under,
           onSelected: (value) => _menu(context, value),
-          itemBuilder: (_) => [
-            const PopupMenuItem(value: 'test', child: Text(Words.testConnection)),
-            PopupMenuItem(
-                value: 'pin',
-                child: Text(context.read<AppPrefs>().pinned.contains(computer.id) ? Words.unpinComputer : Words.pinComputer)),
-            // One computer's colors for every computer, so the app doesn't change colors on switching computers.
-            if (context.read<AppPrefs>().themeFromComputer)
-              CheckedPopupMenuItem(
-                  value: 'colors',
-                  checked: context.read<AppPrefs>().colorsFrom == computer.id,
-                  child: const Text(Words.colorsEverywhere)),
-            const PopupMenuItem(value: 'edit', child: Text(Words.edit)),
-            PopupMenuItem(value: 'remove', child: Text(Words.delete)),
-          ],
+          itemBuilder: (_) {
+            final prefs = context.read<AppPrefs>();
+            final pinned = prefs.pinned.contains(computer.id);
+            return [
+              _gearItem(context, 'test', 'bolt', Words.testConnection),
+              _gearItem(context, 'pin', 'pin', pinned ? Words.unpinComputer : Words.pinComputer),
+              // One computer's colors for every computer, so the app doesn't change colors on switching computers;
+              // ticked at the right while it is the one, as the computer menu ticks the one shown.
+              if (prefs.themeFromComputer)
+                _gearItem(context, 'colors', 'image', Words.colorsEverywhere, checked: prefs.colorsFrom == computer.id),
+              _gearItem(context, 'edit', 'edit', Words.edit),
+              const PopupMenuDivider(),
+              _gearItem(context, 'remove', 'trash', Words.delete, danger: true),
+            ];
+          },
           child: Container(
             height: 40,
             padding: const EdgeInsets.symmetric(horizontal: 9),
@@ -285,6 +286,29 @@ class _Header extends StatelessWidget {
           ),
         ),
       ]),
+    );
+  }
+
+  /// One entry in the gear menu: an icon, its name, and a tick at the right when [checked], so every entry lines up.
+  PopupMenuItem<String> _gearItem(BuildContext context, String value, String icon, String label,
+      {bool? checked, bool danger = false}) {
+    final c = context.mf;
+    final ink = danger ? c.level('red') : c.text;
+    return PopupMenuItem<String>(
+      value: value,
+      height: 46,
+      child: Semantics(
+        checked: checked,
+        child: Row(children: [
+          MfIcon(icon, color: danger ? ink : c.muted, size: 17),
+          const SizedBox(width: 12),
+          Expanded(child: Text(label, style: TextStyle(color: ink, fontSize: 14))),
+          if (checked != null) ...[
+            const SizedBox(width: 12),
+            SizedBox(width: 16, child: checked ? MfIcon('check', color: c.accent, size: 16) : null),
+          ],
+        ]),
+      ),
     );
   }
 

@@ -34,6 +34,16 @@ class AppPrefs extends ChangeNotifier {
   /// The app's light or dark theme follows the computer's while connected.
   bool get themeFromComputer => _themeFromComputer;
 
+  /// The theme the computer shown uses, "light" or "dark", or "" before it says; not kept.
+  String get computerTheme => _computerTheme;
+  String _computerTheme = '';
+
+  void noteComputerTheme(String theme) {
+    if (theme == _computerTheme) return;
+    _computerTheme = theme;
+    if (_themeFromComputer) notifyListeners();
+  }
+
   /// When each computer last answered, by its ID.
   DateTime? lastSeen(String id) => _lastSeen[id];
 

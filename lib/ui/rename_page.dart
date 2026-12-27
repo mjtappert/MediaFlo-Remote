@@ -170,7 +170,7 @@ class RenamePageState extends State<RenamePage> {
     final ask = count == 1
         ? 'Rename 1 selected file on $name, and the subtitles shown? Tags are not changed. Undo is there too.'
         : 'Rename $count selected files on $name, and the subtitles shown? Tags are not changed. Undo is there too.';
-    if (!await confirm(context, ask, title: Words.renameFiles, ok: Words.renameFiles)) return;
+    if (!await confirm(context, ask, title: Words.renameFiles, ok: Words.renameFiles, hold: count > 1)) return;
     final result = await _connection.perform('batch_rename', {'items': _order, 'pattern': _pattern.text, 'step': _step, 'share': _share});
     if (mounted && result.ok) Navigator.pop(context, true);
   }

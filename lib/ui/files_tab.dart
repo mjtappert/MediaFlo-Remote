@@ -141,7 +141,7 @@ class _FilesTabState extends State<FilesTab> {
   }
 
   Future<void> _remove(RemoteConnection connection, List<String> ids) async {
-    if (await confirm(context, Words.removeAsk(ids.length, connection.state!.name), title: Words.removeFilesTitle, ok: 'Remove', danger: true)) {
+    if (await confirm(context, Words.removeAsk(ids.length, connection.state!.name), title: Words.removeFilesTitle, ok: 'Remove', danger: true, hold: true)) {
       setState(_chosen.clear);
       await connection.perform('remove', {'items': ids});
     }

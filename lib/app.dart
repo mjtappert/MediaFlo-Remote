@@ -35,13 +35,16 @@ class MediaFloRemoteApp extends StatelessWidget {
         ChangeNotifierProvider.value(value: themeSettings),
         ChangeNotifierProvider.value(value: prefs),
       ],
-      child: Consumer<ThemeSettings>(
-        builder: (context, settings, _) => MaterialApp(
+      child: Consumer2<ThemeSettings, AppPrefs>(
+        builder: (context, settings, prefs, _) => MaterialApp(
           title: 'MediaFlo Remote',
           debugShowCheckedModeBanner: false,
           theme: buildMfTheme(MfColors.lightTheme, fontFallback: fontFallback),
           darkTheme: buildMfTheme(MfColors.darkTheme, fontFallback: fontFallback),
-          themeMode: settings.mode,
+          // Following the computer's theme while connected, when chosen and it says which; otherwise the app's own.
+          themeMode: prefs.themeFromComputer && prefs.computerTheme.isNotEmpty
+              ? (prefs.computerTheme == 'dark' ? ThemeMode.dark : ThemeMode.light)
+              : settings.mode,
           builder: (context, child) => MfButtonLabels(mode: settings.buttonLabels, child: child!),
           home: HomePage(connectionFor: connectionFor),
         ),

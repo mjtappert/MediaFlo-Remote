@@ -54,7 +54,10 @@ class _RemoteViewState extends State<RemoteView> with WidgetsBindingObserver {
   /// Keeps when the computer last answered, for the computer menu.
   void _seen() {
     final when = _connection.lastSeen;
-    if (when != null && mounted) context.read<AppPrefs>().noteSeen(widget.computer.id, when);
+    if (when == null || !mounted) return;
+    final prefs = context.read<AppPrefs>();
+    prefs.noteSeen(widget.computer.id, when);
+    prefs.noteComputerTheme(_connection.state?.theme ?? '');
   }
 
   @override

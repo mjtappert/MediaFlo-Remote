@@ -146,7 +146,15 @@ void main() {
       await tester.tap(find.widgetWithText(MfButton, 'Apply').last);
       await _settle(tester);
       await _save(tester, '2-files-replace-$suffix');
-      await tester.tap(find.widgetWithText(MfButton, 'Replace'));
+      // Replacing is held down to confirm: a tap does nothing, a long hold replaces.
+      await tester.tap(find.byKey(const Key('holdConfirm')));
+      await _settle(tester);
+      expect(find.byKey(const Key('holdConfirm')), findsOneWidget);
+      final hold = await tester.startGesture(tester.getCenter(find.byKey(const Key('holdConfirm'))));
+      await tester.pump(const Duration(milliseconds: 500));
+      await _save(tester, '2-files-replace-hold-$suffix');
+      await tester.pump(const Duration(milliseconds: 600));
+      await hold.up();
       await _settle(tester);
       expect([for (final a in applied) a['replace']], [null, true]);
     });

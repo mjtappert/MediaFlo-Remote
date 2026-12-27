@@ -24,6 +24,7 @@ class RemoteState {
     required this.panels,
     required this.places,
     this.itemTotal = 0,
+    this.theme = '',
   });
 
   final int api;
@@ -43,6 +44,9 @@ class RemoteState {
   /// How many files are in the queue there; MediaFlo 1.18.3 and later list only the first few hundred in [items].
   final int itemTotal;
 
+  /// "light" or "dark", the theme MediaFlo uses there (MediaFlo 1.19.0 and later); "" when it does not say.
+  final String theme;
+
   factory RemoteState.fromJson(Map<String, dynamic> j) => RemoteState(
         api: (_num(j['api']) ?? 0).toInt(),
         name: _str(j['name']),
@@ -58,6 +62,7 @@ class RemoteState {
         panels: _list(j['panels'], PluginPanel.fromJson),
         places: _list(j['places'], Place.fromJson),
         itemTotal: (_num(j['itemTotal']) ?? 0).toInt(),
+        theme: _str(j['theme']),
       );
 }
 

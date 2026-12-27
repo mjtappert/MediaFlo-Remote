@@ -319,6 +319,33 @@ void main() {
       expect(connection.polling, isFalse);
       connection.dispose();
     });
+
+    test('keeps what can wait for a computer that does not answer, and sends it once it does', () async {
+      var down = false;
+      final sent = <String>[];
+      final api = apiWith((r) async {
+        if (down) throw const SocketException('No route to host');
+        if (r.method == 'POST') {
+          sent.add('${(jsonDecode(r.body) as Map)['action']}');
+          return http.Response('{"ok": true, "message": ""}', 200);
+        }
+        return http.Response(jsonEncode(sampleState), 200);
+      });
+      final connection = RemoteConnection(computer, api: api, interval: const Duration(hours: 1));
+      await connection.refresh();
+      down = true;
+      await connection.refresh();
+      expect(connection.stale, isTrue);
+      expect((await connection.perform('run_automation')).ok, isTrue);
+      expect((await connection.perform('remove', {'items': ['/a.mkv']})).ok, isFalse);
+      expect(connection.waiting, ['run_automation']);
+      down = false;
+      await connection.refresh();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(sent, ['run_automation']);
+      expect(connection.waiting, isEmpty);
+      connection.dispose();
+    });
   });
 }
 

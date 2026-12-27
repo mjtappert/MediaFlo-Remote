@@ -33,6 +33,14 @@ class RemoteConnection extends ChangeNotifier {
   Notice? _notice;
   DateTime? _lastSeen;
   Map<String, String> _view = const {};
+  final List<(String, Map<String, Object?>)> _waiting = [];
+
+  /// What can wait for a computer that is not answering, and be sent when it does: only what leaves files as they
+  /// are. Applying, removing, and renaming are never sent later, since the files may have changed by then.
+  static const canWait = {'run_automation', 'pause_automation', 'look_again'};
+
+  /// Actions kept while the computer did not answer, sent in order once it does.
+  List<String> get waiting => [for (final (action, _) in _waiting) action];
 
   /// What the last action said; cleared by the next action or when dismissed.
   Notice? get notice => _notice;
@@ -91,6 +99,7 @@ class RemoteConnection extends ChangeNotifier {
       _state = state;
       _error = null;
       _lastSeen = DateTime.now();
+      if (_waiting.isNotEmpty) unawaited(_sendWaiting());
     } on RemoteException catch (e) {
       _error = e;
       // A wrong code or another version will not fix itself; stop asking until the user changes something.
@@ -141,9 +150,30 @@ class RemoteConnection extends ChangeNotifier {
     }
   }
 
+  /// Sends what waited for the computer, now that it answers, and says what came of it.
+  Future<void> _sendWaiting() async {
+    final sending = [..._waiting];
+    _waiting.clear();
+    final said = <String>[];
+    for (final (action, values) in sending) {
+      final result = await run(action, values);
+      if (result.message.isNotEmpty) said.add(result.message);
+    }
+    _notice = Notice(true, ['Sent what waited for ${computer.name}.', ...said].join(' '));
+    if (!_disposed) notifyListeners();
+  }
+
   /// Runs an action like [run] and keeps what it said as [notice]. Sending clears the last one, as on the desktop.
+  /// An action that can wait (see [canWait]) is kept while the computer does not answer, and sent once it does.
   Future<ActionResult> perform(String action, [Map<String, Object?> values = const {}]) async {
     dismissNotice();
+    if (canWait.contains(action) && stale && const {RemoteErrorKind.unreachable, RemoteErrorKind.timeout}.contains(_error?.kind)) {
+      _waiting.removeWhere((waiting) => waiting.$1 == action);
+      _waiting.add((action, values));
+      _notice = Notice(true, 'Waiting for ${computer.name} to answer, then sending it.');
+      if (!_disposed) notifyListeners();
+      return ActionResult(ok: true, message: _notice!.message);
+    }
     final result = await run(action, values);
     if (result.message.isNotEmpty) {
       _notice = Notice(result.ok, result.message);

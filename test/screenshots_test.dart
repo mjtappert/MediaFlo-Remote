@@ -319,13 +319,13 @@ void main() {
       await tester.tap(find.text('Watch folders').first);
       await _settle(tester);
       await _save(tester, '22c-flow-card-$suffix');
-      // A plugin's card: what it does and the plugins it hands files to.
+      // A plugin's card: what it does and where it sends files.
       Navigator.of(tester.element(find.byType(BottomSheet))).pop();
       await _settle(tester);
-      final tme = find.text('Encodes videos to smaller files, with the tracks you choose');
-      await tester.scrollUntilVisible(tme, 200, scrollable: find.byType(Scrollable).first);
+      final courier = find.text('Uploads applied files to your server');
+      await tester.scrollUntilVisible(courier, 200, scrollable: find.byType(Scrollable).first);
       await _settle(tester);
-      await tester.tap(tme);
+      await tester.tap(courier);
       await _settle(tester);
       await _save(tester, '22d-flow-plugin-$suffix');
     });

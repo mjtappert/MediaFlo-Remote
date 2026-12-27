@@ -297,6 +297,19 @@ class _Tile extends StatelessWidget {
                       maxLines: 2, overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: problem.isNotEmpty ? MfColors.warning : c.muted, fontSize: 12)),
                 ),
+              // A plugin at work: how far along, or a moving bar while it can't say (MediaFlo 1.19.0).
+              if (flag(node['busy']) && str(node['kind']) == 'plugin')
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, left: 44),
+                  child: LinearProgressIndicator(
+                    key: Key('flowProgress-${str(node['id'])}'),
+                    minHeight: 3,
+                    borderRadius: BorderRadius.circular(2),
+                    color: c.accent,
+                    backgroundColor: c.accent.withValues(alpha: 0.18),
+                    value: node['progress'] is num && (node['progress'] as num) >= 0 ? (node['progress'] as num).toDouble() : null,
+                  ),
+                ),
               if (out.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Padding(

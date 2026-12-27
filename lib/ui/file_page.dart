@@ -162,7 +162,14 @@ class _FilePageState extends State<FilePage> {
     final score = d.matched && d.score > 0 ? [if (d.source.isNotEmpty) d.source, '${Words.score} ${d.score}'].join(' · ') : '';
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (!d.sidecar) ...[Poster(url: d.poster, width: 92), const SizedBox(width: 14)],
+        if (!d.sidecar) ...[
+          GestureDetector(
+            key: const Key('filePoster'),
+            onTap: d.poster.isEmpty ? null : () => showPoster(context, d.poster),
+            child: Poster(url: d.poster, width: 92),
+          ),
+          const SizedBox(width: 14),
+        ],
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: TextStyle(color: c.text, fontSize: 17, fontWeight: FontWeight.w700)),
@@ -175,6 +182,13 @@ class _FilePageState extends State<FilePage> {
             const SizedBox(height: 8),
             Text(d.newName, style: TextStyle(color: c.text, fontSize: 12.5)),
             if (d.newName != d.name) Padding(padding: const EdgeInsets.only(top: 2), child: Muted(d.name, size: 11.5)),
+            // What applying does, in one line (MediaFlo 1.19.0 there).
+            if ((d.summaryFor('diff') ?? '').isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(d.summaryFor('diff')!, key: const Key('fileDiff'),
+                    style: TextStyle(color: c.accent, fontSize: 12.5, fontWeight: FontWeight.w600)),
+              ),
           ]),
         ),
       ]),

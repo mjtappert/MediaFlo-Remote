@@ -311,6 +311,23 @@ class BarButton extends StatelessWidget {
 
 /// A show's or movie's poster from its public image address, at poster shape; a plain tile until it loads or when
 /// there is none.
+/// The poster large, over the page, until tapped.
+Future<void> showPoster(BuildContext context, String url) => showDialog<void>(
+      context: context,
+      builder: (context) => GestureDetector(
+        onTap: () => Navigator.pop(context),
+        child: Dialog(
+          key: const Key('posterView'),
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.all(24),
+          child: LayoutBuilder(builder: (context, room) {
+            final width = room.maxWidth < room.maxHeight / 1.5 ? room.maxWidth : room.maxHeight / 1.5;
+            return Center(child: InteractiveViewer(child: Poster(url: url, width: width)));
+          }),
+        ),
+      ),
+    );
+
 class Poster extends StatelessWidget {
   const Poster({super.key, required this.url, this.width = 92});
   final String url;

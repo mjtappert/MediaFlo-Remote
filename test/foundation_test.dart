@@ -67,9 +67,26 @@ void main() {
     await tester.pumpWidget(MediaFloRemoteApp(computers: ComputerStore(MemoryStorage()), themeSettings: ThemeSettings(MemoryStorage()), prefs: prefs));
     Color accent() => Theme.of(tester.element(find.byType(Scaffold).first)).extension<MfColors>()!.accent;
     expect(accent(), anyOf(MfColors.lightTheme.accent, MfColors.darkTheme.accent));
-    prefs.noteComputerTheme('dark', {'background': '#1a1b26', 'foreground': '#c0caf5', 'accent': '#7aa2f7'});
+    prefs.noteComputerTheme('nas', 'dark', {'background': '#1a1b26', 'foreground': '#c0caf5', 'accent': '#7aa2f7'});
     await tester.pumpAndSettle();
     expect(accent(), const Color(0xFF7AA2F7));
+  });
+
+  test("the app follows each computer's colors, or one computer's for all, kept between launches", () async {
+    final storage = MemoryStorage();
+    final prefs = AppPrefs(storage);
+    await prefs.load();
+    expect(prefs.themeFromComputer, isTrue);
+    prefs.noteComputerTheme('nas', 'dark', {'background': '#1a1b26', 'foreground': '#c0caf5', 'accent': '#7aa2f7'});
+    expect(prefs.computerPalette['accent'], '#7aa2f7');
+    prefs.noteComputerTheme('vm', 'light', {'background': '#ffffff', 'foreground': '#111111', 'accent': '#ff0000'});
+    expect((prefs.computerTheme, prefs.computerPalette['accent']), ('light', '#ff0000'));
+    await prefs.setColorsFrom('nas');
+    expect((prefs.computerTheme, prefs.computerPalette['accent']), ('dark', '#7aa2f7'));
+    await Future<void>.delayed(Duration.zero);
+    final again = AppPrefs(storage);
+    await again.load();
+    expect((again.colorsFrom, again.computerPalette['accent']), ('nas', '#7aa2f7'));
   });
 
   test('how long ago, in a few words', () {

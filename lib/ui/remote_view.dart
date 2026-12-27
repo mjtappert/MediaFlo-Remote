@@ -64,7 +64,7 @@ class _RemoteViewState extends State<RemoteView> with WidgetsBindingObserver {
     if (when == null || state == null || !mounted) return;
     final prefs = context.read<AppPrefs>();
     prefs.noteSeen(widget.computer.id, when);
-    prefs.noteComputerTheme(state.theme, state.palette);
+    prefs.noteComputerTheme(widget.computer.id, state.theme, state.palette);
     if (!_compared) {
       _compared = true;
       final since = whatsNew(widget.computer.name, await _before, state);
@@ -264,6 +264,12 @@ class _Header extends StatelessWidget {
             PopupMenuItem(
                 value: 'pin',
                 child: Text(context.read<AppPrefs>().pinned.contains(computer.id) ? Words.unpinComputer : Words.pinComputer)),
+            // One computer's colors for every computer, so the app doesn't change colors on switching computers.
+            if (context.read<AppPrefs>().themeFromComputer)
+              CheckedPopupMenuItem(
+                  value: 'colors',
+                  checked: context.read<AppPrefs>().colorsFrom == computer.id,
+                  child: const Text(Words.colorsEverywhere)),
             const PopupMenuItem(value: 'edit', child: Text(Words.edit)),
             PopupMenuItem(value: 'remove', child: Text(Words.delete)),
           ],
@@ -285,6 +291,9 @@ class _Header extends StatelessWidget {
   Future<void> _menu(BuildContext context, String value) async {
     if (value == 'test') {
       await connection.test();
+    } else if (value == 'colors') {
+      final prefs = context.read<AppPrefs>();
+      await prefs.setColorsFrom(prefs.colorsFrom == computer.id ? '' : computer.id);
     } else if (value == 'pin') {
       final prefs = context.read<AppPrefs>();
       await prefs.setPinned(computer.id, !prefs.pinned.contains(computer.id));

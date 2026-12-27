@@ -10,6 +10,7 @@ import 'package:mediaflo_remote/api/remote_api.dart';
 import 'package:mediaflo_remote/data/computer.dart';
 import 'package:mediaflo_remote/data/computer_store.dart';
 import 'package:mediaflo_remote/state/app_prefs.dart';
+import 'package:mediaflo_remote/state/notifier.dart';
 import 'package:mediaflo_remote/ui/words.dart' as words_ui;
 import 'package:mediaflo_remote/data/pairing_link.dart';
 import 'package:mediaflo_remote/data/storage.dart';
@@ -29,6 +30,26 @@ const computer = Computer(id: 'a', name: 'Media server', address: 'media-server'
 RemoteApi apiWith(MockClientHandler handler) => RemoteApi(computer, client: MockClient(handler));
 
 void main() {
+  test('what is new at a computer since it was last seen, and nothing the first time', () async {
+    RemoteState state(List<Map<String, Object?>> looks, List<Map<String, Object?>> plugins, List<String> levels) =>
+        RemoteState.fromJson({
+          'api': 1, 'name': 'NAS', 'version': '1.19.0', 'looks': looks, 'plugins': plugins,
+          'items': [for (final (i, level) in levels.indexed) {'id': '/f$i', 'name': 'f$i.mkv', 'level': level}],
+        });
+    final store = SnapshotStore(MemoryStorage());
+    final first = state([{'key': 'a', 'summary': 'Applied 2 files.', 'running': false}],
+        [{'key': 'courier', 'title': 'Courier'}], ['ready']);
+    expect(await store.observe('nas', 'NAS', first), isEmpty);
+    final later = state([
+      {'key': 'a', 'summary': 'Applied 2 files.', 'running': false},
+      {'key': 'b', 'summary': 'Applied 3 files.', 'running': false},
+      {'key': 'c', 'summary': 'Looking…', 'running': true},
+    ], [], ['ready', 'orange', 'red']);
+    expect(await store.observe('nas', 'NAS', later),
+        [const Note('NAS', 'Applied 3 files.'), const Note('NAS', 'Courier is done.'), const Note('NAS', '2 files need a look.')]);
+    expect(await store.observe('nas', 'NAS', later), isEmpty);
+  });
+
   test('how long ago, in a few words', () {
     final now = DateTime(2026, 12, 26, 12);
     expect(words_ui.Words.ago(now.subtract(const Duration(seconds: 3)), now), 'just now');

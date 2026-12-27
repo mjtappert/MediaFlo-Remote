@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../state/app_prefs.dart';
+import '../state/notifications.dart';
 import '../state/theme_settings.dart';
 import '../theme/mf_colors.dart';
 import '../theme/mf_icon.dart';
@@ -77,7 +78,11 @@ class AppSettingsPage extends StatelessWidget {
                   detail: 'When automation applies files, a plugin finishes or fails, or files need a look, while the app '
                       'checks in the background',
                   value: prefs.notifications,
-                  onChanged: prefs.setNotifications,
+                  onChanged: (on) {
+                    prefs.setNotifications(on);
+                    Notifications.shared.schedule(on);
+                    if (on) Notifications.shared.ask();
+                  },
                 ),
                 _SwitchRow(
                   key: const Key('reviewMode'),

@@ -58,6 +58,8 @@ class _RemoteViewState extends State<RemoteView> with WidgetsBindingObserver {
     final prefs = context.read<AppPrefs>();
     prefs.noteSeen(widget.computer.id, when);
     prefs.noteComputerTheme(_connection.state?.theme ?? '');
+    final state = _connection.state;
+    if (state != null) prefs.noteState(widget.computer.id, state);
   }
 
   @override

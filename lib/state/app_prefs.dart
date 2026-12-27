@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../api/models.dart';
 import '../data/storage.dart';
+import 'notifier.dart';
 
 /// The app's own choices, kept on the phone: how AutomationFlo is drawn, notifications, review mode, the computers
 /// pinned to the top, and whether the theme follows the computer's.
@@ -19,6 +21,7 @@ class AppPrefs extends ChangeNotifier {
   Map<String, DateTime> _lastSeen = {};
   Set<String> _openCards = {'match', 'changes'};
   final Map<String, DateTime> _savedSeen = {};
+  final Map<String, String> _shownState = {};
 
   /// AutomationFlo leaves out what is turned off.
   bool get flowSimplify => _flowSimplify;
@@ -98,6 +101,16 @@ class AppPrefs extends ChangeNotifier {
     if (saved != null && when.difference(saved) < const Duration(minutes: 1)) return;
     _savedSeen[id] = when;
     await _storage.write('lastSeen', jsonEncode({for (final entry in _lastSeen.entries) entry.key: entry.value.toIso8601String()}));
+  }
+
+  /// What the app showed of computer [id], so the background check tells only what is new since (see notifier.dart).
+  /// Saved only when it changes, not on every look.
+  Future<void> noteState(String id, RemoteState state) async {
+    final snapshot = Snapshot.of(state);
+    final key = '${snapshot.toJson()}';
+    if (_shownState[id] == key) return;
+    _shownState[id] = key;
+    await SnapshotStore(_storage).write(id, snapshot);
   }
 
   Future<void> setPinned(String id, bool pinned) async {

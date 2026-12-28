@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../api/models.dart';
 import '../api/remote_api.dart';
 import '../data/computer.dart';
+import 'plugin_images.dart';
 
 /// What the last action said. Shown above the computer until the next action, or until tapped away.
 class Notice {
@@ -18,11 +19,17 @@ class Notice {
 
 /// The live view of one computer: asks for its state every few seconds while the app is in front, and runs actions.
 class RemoteConnection extends ChangeNotifier {
-  RemoteConnection(this.computer, {RemoteApi? api, this.interval = const Duration(seconds: 3)}) : _api = api ?? RemoteApi(computer);
+  RemoteConnection(this.computer, {RemoteApi? api, this.interval = const Duration(seconds: 3)})
+      : _api = api ?? RemoteApi(computer) {
+    images = PluginImageCache(_api);
+  }
 
   final Computer computer;
   final Duration interval;
   final RemoteApi _api;
+
+  /// Plugin posters and backdrops fetched so far, for this computer.
+  late final PluginImageCache images;
 
   RemoteState? _state;
   RemoteException? _error;

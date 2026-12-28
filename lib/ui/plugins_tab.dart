@@ -10,6 +10,7 @@ import '../theme/mf_theme.dart';
 import '../theme/widgets.dart';
 import 'browse_page.dart';
 import 'plugin_folder_page.dart';
+import 'plugin_posters.dart';
 import 'common.dart';
 import 'words.dart';
 
@@ -42,12 +43,8 @@ class _PluginsTabState extends State<PluginsTab> {
         : (panels.isEmpty ? state.plugins : <PluginActivity>[]);
     if (panel != null) _chosen.retainAll({for (final i in panel.items) i.id});
 
-    return RefreshIndicator(
-      onRefresh: connection.refresh,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
+    final posters = panel != null && _posters(state, panel);
+    final children = <Widget>[
           if (panels.length > 1) ...[
             MfFadingRow(children: [
               for (final p in panels)
@@ -70,8 +67,45 @@ class _PluginsTabState extends State<PluginsTab> {
             const SizedBox(height: 10),
           ],
           for (final a in shownActivity) Padding(padding: const EdgeInsets.only(bottom: 10), child: _ActivityCard(activity: a)),
-          if (panel != null) ..._body(context, connection, state, panel, busy: panel.activityKeys.any(activity.containsKey)),
-        ],
+          if (panel != null) ..._body(context, connection, state, panel, busy: panel.activityKeys.any(activity.containsKey), posters: posters),
+    ];
+    return RefreshIndicator(
+      onRefresh: connection.refresh,
+      child: posters
+          // The grid is a sliver so its tiles, and their posters, are built only as they scroll into view.
+          ? CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverPadding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), sliver: SliverList(delegate: SliverChildListDelegate(children))),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  sliver: PosterGridSliver(
+                    panel: panel,
+                    chosen: _chosen,
+                    selectable: panel.actions.any((a) => a.items),
+                    onToggle: (i) => setState(() => _chosen.contains(i.id) ? _chosen.remove(i.id) : _chosen.add(i.id)),
+                    onOpen: (i) => _openDetails(context, connection, panel, i),
+                  ),
+                ),
+              ],
+            )
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: children,
+            ),
+    );
+  }
+
+  /// Whether [panel] is drawn as posters: it asks for them, this MediaFlo can send them, and there are items.
+  bool _posters(RemoteState state, PluginPanel panel) =>
+      panel.layout == 'posters' && state.pluginImages && panel.open && panel.remote && panel.items.isNotEmpty;
+
+  void _openDetails(BuildContext context, RemoteConnection connection, PluginPanel panel, PanelItem item) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChangeNotifierProvider.value(value: connection, child: PluginDetailsPage(plugin: panel.id, item: item)),
       ),
     );
   }
@@ -93,7 +127,7 @@ class _PluginsTabState extends State<PluginsTab> {
     ]);
   }
 
-  List<Widget> _body(BuildContext context, RemoteConnection connection, RemoteState state, PluginPanel panel, {bool busy = false}) {
+  List<Widget> _body(BuildContext context, RemoteConnection connection, RemoteState state, PluginPanel panel, {bool busy = false, bool posters = false}) {
     final c = context.mf;
     if (!panel.open) {
       return [
@@ -180,7 +214,7 @@ class _PluginsTabState extends State<PluginsTab> {
           Expanded(child: Muted(_chosen.isNotEmpty ? Words.selected(_chosen.length) : Words.fileCount(panel.items.length), maxLines: 1)),
       ]),
       const SizedBox(height: 6),
-      MfListPanel(
+      if (!posters) MfListPanel(
         child: panel.items.isEmpty
             ? const SizedBox(height: 150, child: EmptyState(icon: 'video', title: Words.noPluginFiles, detail: Words.noPluginFilesHint))
             : Column(children: [

@@ -292,4 +292,39 @@ void main() {
       expect(h.of('plugin_details'), isEmpty);
     });
   });
+
+  group('fact grid', () {
+    Future<void> grid(WidgetTester tester, double width, List<DetailsFact> facts) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: buildMfTheme(MfColors.darkTheme),
+        home: Scaffold(body: Align(alignment: Alignment.topLeft, child: SizedBox(width: width, child: FactGrid(facts: facts)))),
+      ));
+    }
+
+    DetailsFact f(String label, String value, [String badge = '']) => DetailsFact(label: label, value: value, badge: badge, level: 'warn');
+
+    test('columns follow the width', () {
+      expect(FactGrid.columnsFor(300), 1);
+      expect(FactGrid.columnsFor(360), 2);
+      expect(FactGrid.columnsFor(700), 4);
+      expect(FactGrid.columnsFor(2000), 4);
+    });
+
+    testWidgets('tiles share a width per column and a height per row, and long values wrap', (tester) async {
+      await grid(tester, 360, [
+        f('Video', 'HEVC 3840x2160 HDR10 with a long description that wraps', 'Large'),
+        f('Audio', 'AAC'),
+        f('Subtitles', 'English'),
+      ]);
+      expect(tester.takeException(), isNull);
+      Size size(String value) => tester.getSize(find.ancestor(of: find.text(value), matching: find.byType(Container)).first);
+      final a = size('HEVC 3840x2160 HDR10 with a long description that wraps');
+      final b = size('AAC');
+      final last = size('English');
+      expect(a.width, b.width);
+      expect(a.height, b.height);
+      expect(last.width, a.width);
+      expect(last.height, lessThan(a.height));
+    });
+  });
 }

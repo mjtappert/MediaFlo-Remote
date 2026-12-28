@@ -430,7 +430,7 @@ class _PluginDetailsPageState extends State<PluginDetailsPage> {
             padding: const EdgeInsets.only(top: 6, bottom: 8),
             child: Semantics(header: true, child: Text(s.heading, style: TextStyle(color: c.text, fontSize: 14, fontWeight: FontWeight.w700))),
           ),
-        if (s.facts.isNotEmpty) Wrap(spacing: 8, runSpacing: 8, children: [for (final f in s.facts) _FactTile(fact: f)]),
+        if (s.facts.isNotEmpty) FactGrid(facts: s.facts),
         if (s.rows.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -456,6 +456,37 @@ class _PluginDetailsPageState extends State<PluginDetailsPage> {
       ];
 }
 
+/// Fact tiles in an even grid: every tile in a column has the same width,
+/// every tile in a row has the height of the tallest, and long values wrap.
+class FactGrid extends StatelessWidget {
+  const FactGrid({super.key, required this.facts});
+  final List<DetailsFact> facts;
+
+  static const double gap = 8;
+  static const double minTile = 150;
+
+  static int columnsFor(double width) => ((width + gap) / (minTile + gap)).floor().clamp(1, 4);
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, box) {
+      final cols = columnsFor(box.maxWidth);
+      final rows = <Widget>[];
+      for (var i = 0; i < facts.length; i += cols) {
+        final cells = <Widget>[];
+        for (var j = 0; j < cols; j++) {
+          if (j > 0) cells.add(const SizedBox(width: gap));
+          final k = i + j;
+          cells.add(Expanded(child: k < facts.length ? _FactTile(fact: facts[k]) : const SizedBox.shrink()));
+        }
+        if (rows.isNotEmpty) rows.add(const SizedBox(height: gap));
+        rows.add(IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: cells)));
+      }
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
+    });
+  }
+}
+
 class _FactTile extends StatelessWidget {
   const _FactTile({required this.fact});
   final DetailsFact fact;
@@ -468,13 +499,13 @@ class _FactTile extends StatelessWidget {
       label: [fact.label, fact.value, if (fact.badge.isNotEmpty) fact.badge].join(': '),
       excludeSemantics: true,
       child: Container(
-        constraints: const BoxConstraints(minWidth: 96, maxWidth: 260),
         padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
         decoration: BoxDecoration(color: c.panel, borderRadius: BorderRadius.circular(10), border: Border.all(color: c.border)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           if (fact.label.isNotEmpty) Muted(fact.label, size: 11),
-          Text(fact.value, style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w700)),
-          if (fact.badge.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: MfPill(fact.badge, level: fact.level)),
+          Text(fact.value, softWrap: true, style: TextStyle(color: c.text, fontSize: 13, fontWeight: FontWeight.w700)),
+          if (fact.badge.isNotEmpty)
+            Padding(padding: const EdgeInsets.only(top: 4), child: Align(alignment: Alignment.centerLeft, child: MfPill(fact.badge, level: fact.level))),
         ]),
       ),
     );

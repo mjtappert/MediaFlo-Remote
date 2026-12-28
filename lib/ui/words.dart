@@ -273,4 +273,10 @@ class Words {
   static const noComputerHint =
       "Add the computer running MediaFlo. Both devices need Tailscale, and Remote access turned on in MediaFlo's Settings.";
   static const appSettings = 'App settings';
+  static const loadingDetails = 'Loading details…';
+  static const noDetails = 'No details to show';
+  static const noDetailsHint = 'The plugin did not send a page for this item.';
+  static String openDetails(String title) => 'Open details of $title';
+  static String tileSelected(String title, bool chosen) => chosen ? '$title, selected' : title;
+  static String percentLabel(int percent) => '$percent percent';
 }

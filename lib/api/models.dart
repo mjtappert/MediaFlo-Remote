@@ -27,6 +27,7 @@ class RemoteState {
     this.theme = '',
     this.itemMatches = -1,
     this.palette = const {},
+    this.pluginImages = false,
   });
 
   final int api;
@@ -53,6 +54,9 @@ class RemoteState {
   /// such as an Omarchy theme's; empty from earlier ones.
   final Map<String, String> palette;
 
+  /// Whether this MediaFlo can send plugin posters and details pages (1.19.7 and later).
+  final bool pluginImages;
+
   /// "light" or "dark", the theme MediaFlo uses there (MediaFlo 1.19.0 and later); "" when it does not say.
   final String theme;
 
@@ -74,6 +78,7 @@ class RemoteState {
         theme: _str(j['theme']),
         itemMatches: (_num(j['itemMatches']) ?? -1).toInt(),
         palette: {for (final entry in _map(j['palette']).entries) if (entry.value is String) entry.key: entry.value as String},
+        pluginImages: _bool(j['pluginImages']),
       );
 }
 
@@ -262,6 +267,8 @@ class PluginPanel {
     required this.items,
     required this.settings,
     required this.actions,
+    this.layout = 'list',
+    this.details,
   });
 
   /// Names the plugin in start, action and setting requests.
@@ -285,6 +292,12 @@ class PluginPanel {
   final List<PanelSetting> settings;
   final List<PanelAction> actions;
 
+  /// "list" (default) or "posters" (MediaFlo 1.19.7 and later).
+  final String layout;
+
+  /// The page of the item last opened, when the other computer sends it with the panel.
+  final PanelDetails? details;
+
   factory PluginPanel.fromJson(Map<String, dynamic> j) {
     final activity = j['activity'];
     return PluginPanel(
@@ -300,12 +313,37 @@ class PluginPanel {
       items: _list(j['items'], PanelItem.fromJson),
       settings: _list(j['settings'], PanelSetting.fromJson),
       actions: _list(j['actions'], PanelAction.fromJson),
+      layout: _str(j['layout']) == 'posters' ? 'posters' : 'list',
+      details: j['details'] is Map ? PanelDetails.fromJson(_map(j['details'])) : null,
     );
   }
 }
 
 class PanelItem {
-  PanelItem({required this.id, required this.title, required this.detail, required this.status, required this.level, required this.progress});
+  PanelItem({
+    required this.id,
+    required this.title,
+    required this.detail,
+    required this.status,
+    required this.level,
+    required this.progress,
+    this.image = '',
+    this.badge = '',
+    this.percent = -1,
+    this.opens = false,
+  });
+
+  /// A token naming the poster, to ask for with plugin_image; empty when there is none.
+  final String image;
+
+  /// Short text for the tile's corner, such as "4K HDR".
+  final String badge;
+
+  /// 0 to 100 for a ring on the tile, or -1 when there is none.
+  final int percent;
+
+  /// Whether the item has a details page (plugin_details).
+  final bool opens;
 
   final String id;
   final String title;
@@ -323,6 +361,87 @@ class PanelItem {
         status: _str(j['status']),
         level: _str(j['level']),
         progress: (_num(j['progress']) ?? -1).toDouble(),
+        image: _str(j['image']),
+        badge: _str(j['badge']),
+        percent: (_num(j['percent']) ?? -1).toInt(),
+        opens: _bool(j['opens']),
+      );
+}
+
+class DetailsBadge {
+  DetailsBadge({required this.label, required this.level});
+  final String label;
+  final String level;
+  factory DetailsBadge.fromJson(Map<String, dynamic> j) => DetailsBadge(label: _str(j['label']), level: _str(j['level']));
+}
+
+class DetailsFact {
+  DetailsFact({required this.label, required this.value, required this.badge, required this.level});
+  final String label;
+  final String value;
+  final String badge;
+  final String level;
+  factory DetailsFact.fromJson(Map<String, dynamic> j) =>
+      DetailsFact(label: _str(j['label']), value: _str(j['value']), badge: _str(j['badge']), level: _str(j['level']));
+}
+
+class DetailsRow {
+  DetailsRow({required this.id, required this.title, required this.detail, required this.status, required this.level});
+  final String id;
+  final String title;
+  final String detail;
+  final String status;
+  final String level;
+  factory DetailsRow.fromJson(Map<String, dynamic> j) => DetailsRow(
+      id: _str(j['id']), title: _str(j['title']), detail: _str(j['detail']), status: _str(j['status']), level: _str(j['level']));
+}
+
+class DetailsSection {
+  DetailsSection({required this.heading, required this.facts, required this.rows});
+  final String heading;
+  final List<DetailsFact> facts;
+  final List<DetailsRow> rows;
+  factory DetailsSection.fromJson(Map<String, dynamic> j) => DetailsSection(
+        heading: _str(j['heading']),
+        facts: _list(j['facts'], DetailsFact.fromJson),
+        rows: _list(j['rows'], DetailsRow.fromJson),
+      );
+}
+
+/// The page of one plugin item (MediaFlo 1.19.7 and later): poster and backdrop tokens, text, badges, sections, actions.
+class PanelDetails {
+  PanelDetails({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.image,
+    required this.backdrop,
+    required this.text,
+    required this.badges,
+    required this.sections,
+    required this.actions,
+  });
+
+  final String id;
+  final String title;
+  final String subtitle;
+  final String image;
+  final String backdrop;
+  final String text;
+  final List<DetailsBadge> badges;
+  final List<DetailsSection> sections;
+  final List<PanelAction> actions;
+
+  factory PanelDetails.fromJson(Map<String, dynamic> j) => PanelDetails(
+        id: _str(j['id']),
+        title: _str(j['title']),
+        subtitle: _str(j['subtitle']),
+        image: _str(j['image']),
+        backdrop: _str(j['backdrop']),
+        text: _str(j['text']),
+        badges: _list(j['badges'], DetailsBadge.fromJson),
+        sections: _list(j['sections'], DetailsSection.fromJson),
+        actions: _list(j['actions'], PanelAction.fromJson),
       );
 }
 

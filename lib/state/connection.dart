@@ -101,8 +101,12 @@ class RemoteConnection extends ChangeNotifier {
       _loading = true;
       notifyListeners();
     }
+    var changed = true;
     try {
       final state = await _api.fetchState(_view);
+      // The computer said nothing changed (304): the same state object comes back. Nothing to redraw unless this
+      // answer ends a loading or an error, but it still counts as seen, so the view is not stale.
+      changed = !identical(state, _state) || _error != null || _loading;
       _state = state;
       _error = null;
       _lastSeen = DateTime.now();
@@ -114,7 +118,7 @@ class RemoteConnection extends ChangeNotifier {
     } finally {
       _fetching = false;
       _loading = false;
-      if (!_disposed) notifyListeners();
+      if (!_disposed && changed) notifyListeners();
     }
   }
 

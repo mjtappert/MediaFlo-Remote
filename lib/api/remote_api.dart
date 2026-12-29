@@ -106,22 +106,57 @@ class RemoteApi {
         'Content-Type': 'application/json',
       };
 
+  // The last answer to each state request (key: path and query) with its ETag, for If-None-Match.
+  final Map<String, (String, RemoteState)> _states = {};
+
   /// What the computer is doing. [view] asks for part of the file list: search, filter (review, matched, or
   /// unmatched), and limit; MediaFlo before 1.19.0 ignores it and lists the first 500.
+  ///
+  /// MediaFlo 1.20.2 and later send an ETag and answer 304 Not Modified when it still matches. Then the very same
+  /// [RemoteState] object as last time is returned (check with `identical`), unparsed. Older versions send no ETag
+  /// and always answer 200, which works as before.
   Future<RemoteState> fetchState([Map<String, String> view = const {}]) async {
     final query = view.isEmpty ? '' : '?${Uri(queryParameters: view).query}';
-    final response = await _send((client, uri) => client.get(uri('/api/v1/state$query'), headers: _headers));
-    final body = _decode(response);
-    _throwForStatus(response.statusCode, body);
-    if (response.statusCode != 200 || body == null) {
-      throw RemoteException(RemoteErrorKind.server, '${computer.name} did not answer.');
+    final key = '/api/v1/state$query';
+    final known = _states[key];
+    try {
+      final response = await _send(
+        (client, uri) => client.get(
+          uri(key),
+          headers: {..._headers, if (known != null) 'If-None-Match': known.$1},
+        ),
+      );
+      if (response.statusCode == 304 && known != null) return known.$2;
+      final body = _decode(response);
+      _throwForStatus(response.statusCode, body);
+      if (response.statusCode != 200 || body == null) {
+        throw RemoteException(
+          RemoteErrorKind.server,
+          '${computer.name} did not answer.',
+        );
+      }
+      final state = RemoteState.fromJson(body);
+      if (state.api != supportedApi) {
+        throw RemoteException(
+          RemoteErrorKind.otherVersion,
+          '${computer.name} runs a different version of MediaFlo. Update MediaFlo and this app.',
+        );
+      }
+      // package:http lowercases response header names; look case-insensitively anyway.
+      String? tag;
+      for (final entry in response.headers.entries) {
+        if (entry.key.toLowerCase() == 'etag') tag = entry.value.trim();
+      }
+      if (tag != null && tag.isNotEmpty) {
+        _states[key] = (tag, state);
+      } else {
+        _states.remove(key);
+      }
+      return state;
+    } catch (_) {
+      _states.clear();
+      rethrow;
     }
-    final state = RemoteState.fromJson(body);
-    if (state.api != supportedApi) {
-      throw RemoteException(RemoteErrorKind.otherVersion,
-          '${computer.name} runs a different version of MediaFlo. Update MediaFlo and this app.');
-    }
-    return state;
   }
 
   /// Runs an action. A refusal (HTTP 409) is an [ActionResult] with `ok` false; only failing to reach the computer throws.
